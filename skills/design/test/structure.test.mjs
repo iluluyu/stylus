@@ -18,13 +18,27 @@ function check(dir, ok = true) {
   return body;
 }
 
-test('all retained upstream code, references and notices match the adopted pin', async () => {
+test('upstream files match the adopted pin or their documented local patch', async () => {
   const manifest = JSON.parse(await fs.readFile(path.join(root, 'upstream-manifest.json'), 'utf8'));
   assert.equal(manifest.commit, '7db9784ac4f4974d78ab166c7db1c706c0481c3d');
   assert.ok(Object.keys(manifest.files).length > 25);
-  for (const [file, hash] of Object.entries(manifest.files)) {
-    assert.equal(createHash('sha256').update(await fs.readFile(path.join(root, file))).digest('hex'), hash, file);
+  for (const [file, patchHash] of Object.entries(manifest.localPatches)) {
+    assert.ok(Object.hasOwn(manifest.files, file), file);
+    assert.notEqual(patchHash, manifest.files[file], file);
   }
+  for (const [file, hash] of Object.entries(manifest.files)) {
+    assert.equal(createHash('sha256').update(await fs.readFile(path.join(root, file))).digest('hex'), manifest.localPatches[file] ?? hash, file);
+  }
+});
+
+test('edited immutable JavaScript is referenced by its current content version', async () => {
+  const editor = path.join(root, 'scripts/editor');
+  const page = await fs.readFile(path.join(editor, 'index.html'), 'utf8');
+  const bundle = await fs.readFile(path.join(editor, 'assets/index-CLSAsUf1.js'), 'utf8');
+  const eraser = await fs.readFile(path.join(editor, 'assets/ink-eraser.js'), 'utf8');
+  const version = source => createHash('sha256').update(source).digest('hex').slice(0, 12);
+  assert.ok(page.includes(`src="./assets/index-CLSAsUf1.js?v=${version(bundle)}"`), 'bump the editor bundle URL after changing it');
+  assert.ok(bundle.includes(`from "./ink-eraser.js?v=${version(eraser)}"`), 'bump the eraser import URL after changing it');
 });
 
 test('entry remains concise and no alternate runtime/old prompt suite remains', async () => {
@@ -69,6 +83,11 @@ test('upstream check rejects broken support, preview, expressions, paths and mis
       await fs.writeFile(path.join(scratch, 'project/canvas.json'), JSON.stringify(meta));
     };
     await write(source); check(scratch);
+    const ink = { kind: 'pen', x: 4, y: 8, w: 20, h: 12, d: 'M0 0 L20 12' };
+    await write(source, { ...index, notes: { 'shape-ink': ink } });
+    check(scratch);
+    await write(source, { ...index, notes: { 'shape-ink': { ...ink, d: '' } } });
+    assert.match(JSON.stringify(check(scratch, false).issues), /nonempty path d/);
     for (const [bad, message] of [
       [source.replace('<script src="./support.js"></script>', ''), /support\.js/],
       [source.replace('"width":688', '"width":600'), /preview/],

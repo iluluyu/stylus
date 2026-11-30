@@ -149,7 +149,7 @@ its `boards` entry and `order` slot. Recompute connectors after node changes.
 Then `check` and render/look/fix. Respect concurrent saves: reread disk before
 claiming a requested edit survived; no locking is promised.
 
-## Calls (the unmodified upstream tool)
+## Native editor and CLI
 
 Prefix each with `node <skill>/scripts/artifact.mjs`:
 
@@ -164,11 +164,9 @@ Prefix each with `node <skill>/scripts/artifact.mjs`:
   It checks files and format, **not** runtime correctness or visual quality.
 - `archive <root> [--out file.zip|dir]` backs up the native editable project.
 
-Leave `.artifact-server.*`, `history/`, `.sharing.json`, and `comments.json`
-to their tools. Comments, LAN sharing, history and design-system tools remain
-available in the full editor/runtime, but are not required scientific workflow.
-`NETWORK_BLOCKED`: request local-network permission and rerun `open` outside
-that sandbox; do not replace the editor with a different HTML server.
+Leave `.artifact-server.*`, `history/`, `.sharing.json`, and `comments.json` to their tools.
+On `NETWORK_BLOCKED`, request local-network permission and retry `open`; keep the native editor.
+Use **Pencil** (`P`) and **Eraser** (`E`) for ink; see `references/pen-input.md`.
 
 ## Render, look, fix, export
 

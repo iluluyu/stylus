@@ -18,18 +18,39 @@ and its native exports. No plain-HTML entry point or second exporter remains.
 
 ## Byte-preserved upstream material
 
-- `scripts/artifact.mjs`, `scripts/server.mjs`, and **all** of `scripts/editor/`
-  are copied byte for byte. No replacement editor, canvas dialect or exporter.
+- `scripts/artifact.mjs`, `scripts/server.mjs` and `scripts/editor/` derive from
+  the pin. All are byte-preserved except the patched files listed under Local
+  ink patch below. No replacement editor, canvas dialect or exporter.
 - All of `artifact-type/reference/` is copied byte for byte. It is optional
   lookup, not a suite of mandatory nested skills. Format, diagrams and print
   are routed from SKILL.md; brand, design-system and web-app guidance is not
   required for a scientific schematic.
 - Root upstream `NOTICE.md` is preserved in full as `NOTICE.md`;
   upstream `LICENSE` is preserved in full as `LICENSE.upstream`.
-- `upstream-manifest.json` hashes the retained upstream files against the pin.
-  `npm test` checks those hashes without requiring the audit checkout.
+- `upstream-manifest.json` retains the upstream hashes under `files` and
+  records current hashes for patched upstream files under `localPatches`.
+  `npm test` verifies both groups without requiring the audit checkout.
 
-## Deliberate guidance changes only
+## Local ink patch
+
+- `scripts/editor/assets/index-CLSAsUf1.js`: Pencil uses Pointer Events on both
+  the bare canvas and inside an artboard. It captures the drawing pointer,
+  includes the release position, and cancels on interruption. One toolbar
+  button opens the **Pencil / Pen / Eraser** menu. Stroke storage, undo and
+  export still use the editor's existing paths.
+- The editor's local `scripts/editor/assets/ink-eraser.js` handles stroke hit
+  testing for **Eraser** (`E`) and the standard inverted-pen input. The editor
+  commits each erase gesture using native deletion and undo.
+- `scripts/editor/index.html` versions the local bundle URL; the bundle also
+  versions its eraser import. Use the first 12 SHA-256 hex digits of each
+  edited asset so an existing tab's immutable cache cannot hide an update.
+- `scripts/artifact.mjs`: `check` accepts native canvas pen notes with path
+  data instead of requiring a text field.
+- `npm run test:pen` exercises Chromium pen, mouse and touch input. For tablet
+  setup, manual hardware checks and browser boundaries, see
+  `references/pen-input.md`.
+
+## Deliberate guidance changes
 
 `SKILL.md` is an abridgement of the current upstream skill, still named `design`.
 It retains native create/revise paths, index shapes, exact support.js injection,
@@ -46,7 +67,7 @@ are in `references/export-validation.md`.
 
 Mandatory design-system discovery, product/web-app styling, comments, LAN,
 history and git-hook tutorials are omitted from the entry, **not removed from
-the runtime**. The unmodified editor still contains its full capabilities.
+the runtime**. The native editor still contains those capabilities.
 `references/scientific.md` and `references/export-validation.md` document the
 small scientific delta and measured limitations rather than changing grammar.
 
@@ -75,8 +96,9 @@ here; retaining it does not imply those files are part of this skill.
 ## Updating
 
 Compare against the **current adopted pin**, not only v1.3.0. Copy runtime and
-license files intact, refresh hashes from the actual source, rerun structure,
-negative-format and browser round-trip/export tests. Record measured boundaries
+license files intact first; review and reapply the local ink patch if still needed.
+Refresh both hash groups from the actual files and rerun structure, negative-
+format, Pencil and browser round-trip/export tests. Record measured boundaries
 and any scientific exceptions. Never remove bundled notices or silently swap
 in a second runtime. Runtime needs Node 20+ only; npm/Chromium install is for
 independent development verification, not ordinary canvas use.

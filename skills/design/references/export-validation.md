@@ -1,6 +1,6 @@
 # Native export and verification
 
-The unmodified upstream editor is the exporter. There is no artifact.mjs
+The editor uses the upstream exporter. There is no artifact.mjs
 export subcommand. Use **Export → PDF / PNG / HTML** for the current single
 artboard example. Native source remains `project/canvas.json` + `.dc.html`;
 standalone HTML is a viewing deliverable, not a source interchange format.

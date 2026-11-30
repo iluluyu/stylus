@@ -32,5 +32,10 @@
     "artifact-type/reference/view-state.md": "2b40c2de9bda3130f15d5c4fb5ec8529224d2eea8bf7df6426205dd52bbcb87c",
     "NOTICE.md": "bdac7a03b8677dde90bde49d5d6cb1a1832caf14a3b71f19db0357080a5225d3",
     "LICENSE.upstream": "9be8148aa0237d67a619feb0973383ba82a37460263ad828ad3d06560ac7f9b6"
+  },
+  "localPatches": {
+    "scripts/artifact.mjs": "a11ecadbad5f718d6418ebd8921077a4367aac3e81d2acdaec680546a701c7f2",
+    "scripts/editor/assets/index-CLSAsUf1.js": "74d13a2b65b77c7ea7bf3450712598e28d02b6b580f43b813e1ab0faa02ed584",
+    "scripts/editor/index.html": "5b5e41d6410d601f3508aa481db63d6e46815691072c660810c15a133ab9d5aa"
   }
 }

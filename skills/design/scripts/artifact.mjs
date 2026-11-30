@@ -1128,9 +1128,16 @@ function checkIndex(canvas, tree, issues) {
       if (entries.length > MAX_NOTES) add(`notes has ${entries.length} entries; it must stay under ${MAX_NOTES + 1}`);
       for (const [id, note] of entries) {
         if (!ID_PATTERN.test(id)) add(`notes: the id "${id}" must match [A-Za-z0-9_-]{1,40}`);
-        if (!isRecord2(note) || !isFiniteNumber(note.x) || !isFiniteNumber(note.y) || typeof note.text !== "string") {
-          add(`notes["${id}"] needs numbers x and y and a string text`);
+        if (!isRecord2(note) || !isFiniteNumber(note.x) || !isFiniteNumber(note.y)) {
+          add(`notes["${id}"] needs numbers x and y`);
           continue;
+        }
+        if (note.kind === "pen") {
+          if (!isFiniteNumber(note.w) || note.w <= 0 || !isFiniteNumber(note.h) || note.h <= 0 || typeof note.d !== "string" || !note.d.trim()) {
+            add(`notes["${id}"] needs positive pen dimensions w and h and a nonempty path d`);
+          }
+        } else if (typeof note.text !== "string") {
+          add(`notes["${id}"] needs a string text`);
         }
         if (note.kind !== void 0 && !NOTE_KINDS.has(note.kind)) {
           add(`notes["${id}"].kind must be "title1" (a title over several artboards), left out (a sticky), or one of the user's rect, oval, pen, line, arrow, image`);

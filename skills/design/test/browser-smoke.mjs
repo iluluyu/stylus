@@ -16,7 +16,7 @@ const scratch = await fs.mkdtemp(path.join(os.tmpdir(), 'design-native-smoke-'))
 await fs.mkdir(artifacts, { recursive: true });
 await fs.cp(path.join(root, 'examples/research-canvas/project'), path.join(scratch, 'project'), { recursive: true });
 const call = async (...args) => JSON.parse((await exec(process.execPath, [cli, ...args], { timeout: 30000 })).stdout);
-const evidence = { checks: [], exports: {}, scratch, runtime: 'unmodified upstream v2.12.1' };
+const evidence = { checks: [], exports: {}, scratch, runtime: 'upstream v2.12.1 with local ink patch' };
 const ok = message => { console.log('ok - ' + message); evidence.checks.push(message); };
 let browser;
 const errors = [];

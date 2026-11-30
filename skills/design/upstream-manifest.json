@@ -35,7 +35,7 @@
   },
   "localPatches": {
     "scripts/artifact.mjs": "a11ecadbad5f718d6418ebd8921077a4367aac3e81d2acdaec680546a701c7f2",
-    "scripts/editor/assets/index-CLSAsUf1.js": "74d13a2b65b77c7ea7bf3450712598e28d02b6b580f43b813e1ab0faa02ed584",
-    "scripts/editor/index.html": "5b5e41d6410d601f3508aa481db63d6e46815691072c660810c15a133ab9d5aa"
+    "scripts/editor/assets/index-CLSAsUf1.js": "1bec305373fbc506705682cbd1d17d46c3c22b2b9f252cb03905feed72535607",
+    "scripts/editor/index.html": "d5149a2b47155bdd448ecb9a3e440206702414a81a7dba1b3c0d7fca61ff11e4"
   }
 }

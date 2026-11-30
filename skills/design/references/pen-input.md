@@ -12,9 +12,10 @@ press `P` to return to Pencil. In Pencil mode, the pen's reversed tip also
 works when the browser reports the standard pen eraser event. Use `E` for
 pens or drivers that report the reverse tip as an ordinary point.
 
-Eraser recognizes marked Pencil strokes and the exact SVG template used by
-older native gray ink. If an older stroke was restyled or its markup was edited,
-select it and use `Delete`.
+Eraser only removes visible Pencil strokes stamped by the editor. Pen vectors,
+fully transparent strokes and clipped portions are protected. Older files may
+contain unmarked strokes indistinguishable from ordinary SVG or Pen shapes;
+select an unmarked stroke and press `Delete` if you want to remove it.
 
 The browser may report a digitizer as a pen, a mouse or touch. Pencil accepts
 primary contact for all three and uses a fixed stroke width. Hover and barrel
@@ -42,7 +43,8 @@ changing the global profile for other drawing apps.
 `npm run test:pen` uses Chromium's input protocol for pen/touch and Playwright
 mouse events. It also dispatches the standard inverted-pen event synthetically.
 These tests cover event handling and local persistence, not Windows Ink drivers,
-USB tablets or Apple Pencil hardware.
+USB tablets or Apple Pencil hardware. To capture before/after and undo screenshots,
+set `DESIGN_PEN_SCREENSHOTS` to a directory outside the checkout before running.
 
 References: [Pointer Events](https://www.w3.org/TR/pointerevents3/),
 [WebKit Pointer Events support](https://webkit.org/blog/9674/new-webkit-features-in-safari-13/),

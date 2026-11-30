@@ -5,36 +5,11 @@ export function isPenEraser(event) {
   return event.pointerType === 'pen' && (event.button === 5 || (event.buttons & 32) !== 0);
 }
 
-// Prefer the marker. Older native ink used a fixed, plain SVG template; accept
-// that exact form, not arbitrary unmarked SVGs or named/accessible artwork.
+// Earlier Pencil and Pen SVGs can have identical markup. Only erase ink
+// explicitly tagged by Pencil, never a guess based on path geometry or color.
 export function isInkSvg(svg) {
-  if (svg?.localName !== 'svg' || svg.children.length !== 1) return false;
-  const path = svg.firstElementChild;
-  if (path.localName !== 'path') return false;
-  if (svg.hasAttribute('data-stylus-ink')) return true;
-
-  const stampedAttrs = ['data-dc-tpl', 'data-dc-editor-selected', 'data-dc-editor-hover'];
-  const only = (el, attrs) => el.getAttributeNames().every(name => attrs.includes(name) || stampedAttrs.includes(name));
-  if (!only(svg, ['width', 'height', 'viewBox', 'preserveAspectRatio', 'sc-camel-view-box', 'sc-camel-preserve-aspect-ratio', 'style']) ||
-      !only(path, ['d', 'vector-effect']) || path.getAttribute('vector-effect') !== 'non-scaling-stroke') return false;
-  const d = path.getAttribute('d') ?? '';
-  if (!/^M-?\d/.test(d) || !/^[MCLZ0-9 .-]+$/.test(d)) return false;
-
-  const w = svg.getAttribute('width'), h = svg.getAttribute('height');
-  // The source model stores camel-cased SVG attributes as sc-camel-*.
-  const viewBox = svg.getAttribute('viewBox') ?? svg.getAttribute('sc-camel-view-box');
-  const aspect = svg.getAttribute('preserveAspectRatio') ?? svg.getAttribute('sc-camel-preserve-aspect-ratio');
-  const style = svg.style;
-  const inkStyles = ['position', 'left', 'top', 'width', 'height', 'overflow', 'overflow-x', 'overflow-y',
-    'fill', 'stroke', 'stroke-width', 'stroke-linecap', 'stroke-linejoin'];
-  if (!Array.from(style).every(name => inkStyles.includes(name) && !style.getPropertyPriority(name))) return false;
-  const stroke = style.stroke.replace(/\s/g, '').toLowerCase();
-  return /^[1-9]\d*$/.test(w) && /^[1-9]\d*$/.test(h) &&
-    viewBox === `0 0 ${w} ${h}` && aspect === 'none' &&
-    style.position === 'absolute' && /^-?\d+px$/.test(style.left) && /^-?\d+px$/.test(style.top) &&
-    style.width === `${w}px` && style.height === `${h}px` && style.overflow === 'visible' && style.fill === 'none' &&
-    (stroke === '#8a8378' || stroke === 'rgb(138,131,120)') && style.strokeWidth === '2' &&
-    style.strokeLinecap === 'round' && style.strokeLinejoin === 'round';
+  return svg?.localName === 'svg' && svg.hasAttribute('data-stylus-ink') &&
+    !svg.hasAttribute('data-stylus-vector') && svg.children.length === 1 && svg.firstElementChild.localName === 'path';
 }
 
 // The artboard picker runs in an iframe. It gets this function's source along
@@ -42,7 +17,8 @@ export function isInkSvg(svg) {
 export function beginInkEraser(event, surface, targets, commit, finished) {
   const { pointerId } = event;
   const eraserBit = event.pointerType === 'pen' && (event.button === 5 || (event.buttons & 32) !== 0) ? 32 : 1;
-  const view = surface.ownerDocument.defaultView;
+  const doc = surface.ownerDocument;
+  const view = doc.defaultView;
   const touched = new Map();
   const radius = 7; // CSS px, matching the cursors' ring
   const geometry = new WeakMap();
@@ -58,6 +34,26 @@ export function beginInkEraser(event, surface, targets, commit, finished) {
     for (let i = 0; i <= steps; i++) points.push(path.getPointAtLength(length * i / steps).matrixTransform(matrix));
     geometry.set(path, { signature, points });
     return points;
+  }
+
+  function hitVisibleStroke(path, points, computed) {
+    if (points.length === 0 || Number.parseFloat(computed.strokeOpacity) === 0 ||
+        /^rgba\([^)]*,\s*0(?:\.0+)?\)$/.test(computed.stroke)) return false;
+    for (let node = path; node; node = node.parentElement) {
+      const style = node === path ? computed : view.getComputedStyle(node);
+      if (Number.parseFloat(style.opacity) === 0) return false;
+    }
+    // Use the browser's actual SVG stroke hit-test for ancestor clipping and
+    // the viewport. Restore inline styles before observers or paint run.
+    const inline = path.style;
+    const pointerEvents = inline.getPropertyValue('pointer-events');
+    const priority = inline.getPropertyPriority('pointer-events');
+    inline.setProperty('pointer-events', 'visibleStroke', 'important');
+    try {
+      return points.some(({ x, y }) => doc.elementsFromPoint(x, y).includes(path));
+    } finally {
+      inline.setProperty('pointer-events', pointerEvents, priority);
+    }
   }
 
   function sample({ clientX, clientY }) {
@@ -76,11 +72,11 @@ export function beginInkEraser(event, surface, targets, commit, finished) {
           Math.max(y, clientY) < box.top - hitRadius || Math.min(y, clientY) > box.bottom + hitRadius) continue;
       // Compare points on the painted stroke to the whole sweep. Do not join
       // path samples: an SVG may have separate, disconnected subpaths.
-      const hit = screenPoints(path, matrix, scale).some(point => {
+      const nearby = screenPoints(path, matrix, scale).filter(point => {
         const fraction = lengthSquared ? Math.min(1, Math.max(0, ((point.x - x) * dx + (point.y - y) * dy) / lengthSquared)) : 0;
         return (point.x - x - dx * fraction) ** 2 + (point.y - y - dy * fraction) ** 2 <= hitRadius ** 2;
       });
-      if (hit) {
+      if (hitVisibleStroke(path, nearby, style)) {
         const svg = path.ownerSVGElement;
         touched.set(id, [svg, svg.style.getPropertyValue('opacity'), svg.style.getPropertyPriority('opacity')]);
         svg.style.setProperty('opacity', '0.25', 'important');

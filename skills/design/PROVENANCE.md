@@ -39,8 +39,10 @@ and its native exports. No plain-HTML entry point or second exporter remains.
   button opens the **Pencil / Pen / Eraser** menu. Stroke storage, undo and
   export still use the editor's existing paths.
 - The editor's local `scripts/editor/assets/ink-eraser.js` handles stroke hit
-  testing for **Eraser** (`E`) and the standard inverted-pen input. The editor
-  commits each erase gesture using native deletion and undo.
+  testing for **Eraser** (`E`) and standard inverted-pen input. Only visible,
+  explicitly marked Pencil strokes qualify; Pen vectors and ambiguous old
+  artwork are preserved. Canvas stroke provenance persists with the native
+  annotation. Each erase gesture uses the existing deletion and undo paths.
 - `scripts/editor/index.html` versions the local bundle URL; the bundle also
   versions its eraser import. Use the first 12 SHA-256 hex digits of each
   edited asset so an existing tab's immutable cache cannot hide an update.

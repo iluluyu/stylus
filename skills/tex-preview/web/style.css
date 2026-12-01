@@ -126,6 +126,7 @@ button.icon {
   height: 100%;
   display: grid;
   grid-template-columns: var(--source-width) 1px minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
   overflow: hidden;
   background: var(--bg-canvas);
 }
@@ -144,14 +145,29 @@ button.icon {
 /* ==========================================================================
    Floating Islands (Top-Left & Top-Right)
    ========================================================================== */
-.island {
+/* Only the islands receive input; the paper and divider continue through the gap. */
+#workspace-toolbar {
   position: absolute;
-  top: 12px;
+  inset: 0 0 auto;
   z-index: 12;
+  pointer-events: none;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 6px 12px;
+  min-width: 0;
+  padding: 10px 12px;
+}
+
+.island {
+  pointer-events: auto;
+  position: relative;
   display: inline-flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 2px;
-  height: 38px;
+  min-width: 0;
+  min-height: 38px;
   padding: 3px 4px;
   border-radius: 11px;
   background: rgba(255, 255, 255, 0.94);
@@ -161,15 +177,8 @@ button.icon {
   backdrop-filter: blur(12px);
 }
 
-.island-left {
-  left: 12px;
-  max-width: calc(100% - 24px);
-}
-
-.island-right {
-  right: 12px;
-  max-width: calc(100% - 24px);
-}
+.island-left { z-index: 1; }
+.island-right { margin-left: auto; }
 
 .island-group,
 .view-controls {
@@ -198,7 +207,7 @@ button.icon {
 
 .zoom-preset {
   min-height: 28px;
-  max-width: 82px;
+  width: 64px;
   padding: 0 3px;
   border: 0;
   border-radius: 7px;
@@ -462,8 +471,9 @@ button.icon {
 
 /* Floating Build Error Card */
 #build-error {
+  pointer-events: auto;
   position: absolute;
-  top: 58px;
+  top: calc(100% - 2px);
   right: 12px;
   z-index: 15;
   width: min(460px, calc(100% - 24px));
@@ -516,15 +526,6 @@ button.icon {
   background: var(--bg-surface);
 }
 
-.source-top-fade {
-  position: absolute;
-  inset: 0 0 auto 0;
-  height: 54px;
-  z-index: 4;
-  pointer-events: none;
-  background: linear-gradient(to bottom, #ffffff 50%, rgba(255, 255, 255, 0) 100%);
-}
-
 #divider {
   position: relative;
   z-index: 6;
@@ -572,16 +573,19 @@ button.icon {
   flex: 1;
   min-height: 0;
   overflow: auto;
-  padding: 62px 0 48px;
-  font: 12.5px/1.75 var(--font-mono);
+  padding: var(--toolbar-clearance, 58px) 0 48px;
+  scroll-padding-top: var(--toolbar-clearance, 58px);
+  --source-zoom: 1;
+  font: calc(12.5px * var(--source-zoom))/1.75 var(--font-mono);
+  touch-action: pan-x pan-y;
 }
 
 .source-line {
   position: relative;
   display: grid;
-  grid-template-columns: 64px minmax(0, 1fr);
+  grid-template-columns: calc(64px * var(--source-zoom)) minmax(0, 1fr);
   align-items: start;
-  min-height: 24px;
+  min-height: calc(24px * var(--source-zoom));
 }
 
 .source-line:hover {
@@ -620,18 +624,18 @@ button.icon {
   display: flex;
   align-items: center;
   justify-content: flex-end;
-  gap: 4px;
-  padding: 1px 10px 0 6px;
+  gap: calc(4px * var(--source-zoom));
+  padding: 1px calc(10px * var(--source-zoom)) 0 calc(6px * var(--source-zoom));
   user-select: none;
 }
 
 .line-link {
-  min-height: 22px;
-  min-width: 22px;
-  padding: 0 2px;
+  min-height: calc(22px * var(--source-zoom));
+  min-width: calc(22px * var(--source-zoom));
+  padding: 0 calc(2px * var(--source-zoom));
   border-radius: 4px;
   justify-content: flex-end;
-  font: 11.5px/1 var(--font-mono);
+  font: calc(11.5px * var(--source-zoom))/1 var(--font-mono);
   font-variant-numeric: tabular-nums;
   color: var(--faint);
 }
@@ -647,11 +651,11 @@ button.icon {
 }
 
 .note-count {
-  min-width: 17px;
-  min-height: 17px;
-  padding: 0 4px;
+  min-width: calc(17px * var(--source-zoom));
+  min-height: calc(17px * var(--source-zoom));
+  padding: 0 calc(4px * var(--source-zoom));
   border-radius: 999px;
-  font: 600 10px/1 var(--font-sans);
+  font: 600 calc(10px * var(--source-zoom))/1 var(--font-sans);
   font-variant-numeric: tabular-nums;
   background: var(--bg-subtle);
   color: var(--muted);
@@ -686,14 +690,16 @@ button.icon {
   position: absolute;
   inset: 0;
   overflow: auto;
+  scrollbar-gutter: stable;
+  background: var(--bg-canvas);
 }
-
-#pdf-scroll:focus-visible {
-  outline-offset: -2px;
-}
+#pdf-scroll:focus-visible { outline-offset: -2px; }
 
 .pdfViewer {
-  padding: 62px 0 56px;
+  /* Center fitted pages, but give both edges of an enlarged page a scrollable gutter. */
+  width: max-content;
+  min-width: 100%;
+  padding: 12px var(--pdf-gutter) 0;
 }
 
 .pdfViewer.removePageBorders .page {
@@ -703,7 +709,6 @@ button.icon {
 
 @media (min-width: 761px) {
   #workspace:not(.source-closed) .pdf-stage { --pdf-gutter: 8px; }
-  #workspace:not(.source-closed) .pdfViewer.removePageBorders .page { margin-left: var(--pdf-gutter); }
 }
 
 #empty-pdf {
@@ -731,7 +736,8 @@ button.icon {
   font-size: 12px;
   font-weight: 500;
   box-shadow: var(--shadow-island);
-  white-space: nowrap;
+  max-width: calc(100% - 16px);
+  width: max-content;
 }
 
 .history {
@@ -795,15 +801,46 @@ button.icon {
 
 .review-mark.sync.current { background: rgba(37, 99, 235, 0.22); }
 
-#pdf-scroll.boxing {
+.ink-layer {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.drawing-ink { z-index: 6; }
+.pdf-ink {
+  fill: none;
+  stroke: #1d67cf;
+  stroke-width: 2.5px;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+.pdf-ink.resolved { opacity: .55; }
+.pdf-ink.current { stroke: #143c99; stroke-width: 3.5px; opacity: 1; }
+.ink-link { pointer-events: stroke; cursor: pointer; }
+.ink-link:hover { stroke-width: 4px; }
+.boxing .ink-link, .inking .ink-link, .ink-erasing .ink-link { pointer-events: none; }
+
+#pdf-scroll.inking,
+#pdf-scroll.boxing,
+#pdf-scroll.ink-erasing {
   cursor: crosshair;
   touch-action: none;
   user-select: none;
   -webkit-user-select: none;
 }
 
+#pdf-scroll.ink-erasing { cursor: var(--tex-ink-eraser-cursor); }
+
 .boxing .textLayer,
-.boxing .annotationLayer {
+.boxing .annotationLayer,
+.inking .textLayer,
+.inking .annotationLayer,
+.ink-erasing .textLayer,
+.ink-erasing .annotationLayer {
   pointer-events: none;
 }
 
@@ -1278,6 +1315,24 @@ button.note-body:hover {
   color: var(--ink);
 }
 
+.note-ink-tag { color: var(--accent-hover); font-size: 11px; }
+.delete-action:hover:not(:disabled) { color: var(--danger); background: var(--danger-soft); }
+#delete-dialog {
+  width: min(390px, calc(100% - 24px));
+  border: 1px solid var(--hairline);
+  border-radius: 13px;
+  padding: 18px;
+  color: var(--ink);
+  background: var(--bg-surface);
+  box-shadow: var(--shadow-window);
+}
+#delete-dialog::backdrop { background: rgba(20, 20, 19, 0.24); }
+#delete-title { margin: 0; font-size: 16px; }
+#delete-description { margin: 8px 0 14px; color: var(--ink-secondary); }
+.delete-dialog-actions { display: flex; justify-content: flex-end; gap: 8px; }
+button.danger { color: white; background: #b91c1c; padding-inline: 12px; }
+button.danger:hover:not(:disabled) { color: white; background: #991b1b; }
+
 /* Inline Reply Form */
 .reply-form {
   margin-top: 8px;
@@ -1309,9 +1364,11 @@ button.note-body:hover {
     grid-template-columns: minmax(0, 1fr);
   }
 
+  #paper, #source-pane { grid-area: 1 / 1; }
+
+  #workspace[data-compact-pane="tex"] #paper,
   #divider,
   #workspace[data-compact-pane="pdf"] #source-pane,
-  #workspace[data-compact-pane="tex"] #paper,
   #workspace[data-compact-pane="pdf"] .file-sep,
   #workspace[data-compact-pane="pdf"] #file-picker-wrap {
     display: none;
@@ -1319,13 +1376,24 @@ button.note-body:hover {
 
   .compact-only { display: inline-flex; }
   #toggle-source svg { display: none; }
-  #box-note .btn-label { display: none; }
-  .zoom-sep, .pdf-zoom { display: none; }
+  #box-note .btn-label, #pen-note .btn-label { display: none; }
   #workspace[data-compact-pane="tex"] .pdf-sep,
   #workspace[data-compact-pane="tex"] .pdf-nav,
-  #workspace[data-compact-pane="tex"] #box-note { display: none; }
+  #workspace[data-compact-pane="tex"] .zoom-sep,
+  #workspace[data-compact-pane="tex"] .pdf-zoom { display: none; }
 
-  .file-trigger { max-width: 145px; }
+  .file-trigger { max-width: clamp(84px, 25vw, 145px); }
+}
+
+@media (min-width: 761px) and (max-width: 960px) {
+  #box-note .btn-label, #pen-note .btn-label { display: none; }
+  .file-trigger { max-width: 130px; }
+}
+
+@media (max-width: 420px) {
+  #workspace-toolbar { padding-inline: 8px; }
+  .island-btn { padding-inline: 6px; }
+  .pdf-sep, .zoom-sep { display: none; }
 }
 
 @media (prefers-contrast: more) {

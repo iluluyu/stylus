@@ -3,6 +3,7 @@ const rail = document.getElementById('divider');
 const workspace = document.getElementById('workspace');
 const storage = 'tex-preview-split';
 const compact = matchMedia('(max-width: 760px)');
+const minPaperWidth = 355;
 let share = Number(localStorage.getItem(storage)) || defaultSplit;
 let sourceOpen = true;
 let compactPane = 'pdf';
@@ -11,8 +12,8 @@ let drag;
 function size() {
   const width = workspace.clientWidth;
   if (!width) return;
-  const min = Math.min(278, .4 * width);
-  const max = Math.max(min, width - 355);
+  const max = Math.max(0, width - minPaperWidth - 1);
+  const min = Math.min(278, .4 * width, max);
   const source = Math.min(max, Math.max(min, Math.round(width * share)));
   workspace.style.setProperty('--source-width', source + 'px');
   rail.setAttribute('aria-valuemin', Math.round(100 * min / width));
@@ -21,6 +22,9 @@ function size() {
 }
 
 new ResizeObserver(size).observe(workspace);
+new ResizeObserver(([entry]) => {
+  workspace.style.setProperty('--toolbar-clearance', entry.target.offsetHeight + 'px');
+}).observe(document.getElementById('workspace-toolbar'));
 
 function save() {
   localStorage.setItem(storage, String(share));
@@ -73,7 +77,12 @@ function update() {
   document.getElementById('compact-pdf').setAttribute('aria-pressed', compactPane === 'pdf');
 }
 
-compact.addEventListener('change', update);
+compact.addEventListener('change', () => {
+  // Prepare the next narrow view on exit. A delayed enter event must not
+  // override a source selection the user already made on the narrow screen.
+  if (!compact.matches) compactPane = 'pdf';
+  update();
+});
 update();
 
 export function sourceVisible() {
@@ -82,7 +91,7 @@ export function sourceVisible() {
 
 export function showSourcePane(open = true) {
   sourceOpen = open;
-  compactPane = open ? 'tex' : 'pdf';
+  if (compact.matches) compactPane = open ? 'tex' : 'pdf';
   update();
 }
 
@@ -105,7 +114,6 @@ export function createReviewWindow() {
   const expand = document.getElementById('expand-review');
   const exitLabel = document.getElementById('review-exit-label');
   const padding = 12;
-  const topClear = 58;
   let anchor = null;
   let manual = null;
   let customSize = null;
@@ -119,6 +127,8 @@ export function createReviewWindow() {
     pending = 0;
     if (panel.hidden) return;
     const frame = workspace.getBoundingClientRect();
+    const toolbarBottom = document.getElementById('workspace-toolbar').getBoundingClientRect().bottom;
+    const topClear = toolbarBottom - frame.top + 2;
     const widthLimit = Math.max(240, frame.width - padding * 2);
     const heightLimit = Math.max(200, frame.height - padding * 2);
     const dockedHeightLimit = Math.max(200, frame.height - topClear - padding);
@@ -212,7 +222,9 @@ export function createReviewWindow() {
   pointerControl(header, false);
   pointerControl(resize, true);
   expand.onclick = () => setExpanded(!expanded);
-  new ResizeObserver(schedule).observe(workspace);
+  const layout = new ResizeObserver(schedule);
+  layout.observe(workspace);
+  layout.observe(document.getElementById('workspace-toolbar'));
   document.getElementById('source-code').addEventListener('scroll', schedule);
   return {
     keepPosition() {

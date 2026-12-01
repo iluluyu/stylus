@@ -4,8 +4,8 @@ import { access, readFile, stat } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import { basename, extname, join, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { compile, forward, getBuild, inverse, latestBuild, openProject, pathInside, readReviewIndex } from './project.mjs';
-import { anchorFor, createReview, withPdfSelection } from './review.mjs';
+import { compile, forward, getBuild, inverse, isId, latestBuild, openProject, pathInside, readReviewIndex } from './project.mjs';
+import { anchorFor, compactInk, createReview, withPdfSelection } from './review.mjs';
 
 const here = fileURLToPath(new URL('.', import.meta.url));
 const web = resolve(here, '../web');
@@ -16,7 +16,11 @@ const assets = new Map([
   ['/', join(web, 'index.html')],
   ['/app.js', join(web, 'app.js')],
   ['/layout.js', join(web, 'layout.js')],
+  ['/pdf-zoom.js', join(web, 'pdf-zoom.js')],
   ['/review-cards.js', join(web, 'review-cards.js')],
+  ['/ink.js', join(web, 'ink.js')],
+  ['/drawing-tools.js', join(web, 'drawing-tools.js')],
+  ['/ink-eraser.js', join(web, 'ink-eraser.js')],
   ['/style.css', join(web, 'style.css')],
   ['/vendor/pdf.mjs', join(pdfjs, 'legacy/build/pdf.mjs')],
   ['/vendor/pdf.worker.mjs', join(pdfjs, 'legacy/build/pdf.worker.mjs')],
@@ -60,18 +64,39 @@ function json(res, data, status = 200) {
   res.end(JSON.stringify(data));
 }
 
-async function sendFile(res, file) {
-  const metadata = await stat(file).catch((error) => {
+async function sendFile(res, file, pdfRequest = null) {
+  const { size } = await stat(file).catch((error) => {
     if (error.code === 'ENOENT') throw responseError('File not found.', 404);
     throw error;
   });
-  res.writeHead(200, { 'Content-Type': types[extname(file)] || 'application/octet-stream', 'Content-Length': metadata.size });
-  createReadStream(file).on('error', () => res.destroy()).pipe(res);
+  const headers = { 'Content-Type': types[extname(file)] || 'application/octet-stream', 'Content-Length': size };
+  let range;
+  if (pdfRequest) {
+    headers['Accept-Ranges'] = 'bytes';
+    headers['Content-Disposition'] = 'inline';
+    const spec = pdfRequest.method === 'GET' && pdfRequest.headers.range?.match(/^bytes=(\d*)-(\d*)$/);
+    if (spec && (spec[1] || spec[2])) {
+      const start = spec[1] ? Number(spec[1]) : Math.max(0, size - Number(spec[2]));
+      const end = Math.min(size - 1, spec[1] && spec[2] ? Number(spec[2]) : size - 1);
+      if (start > end) {
+        res.writeHead(416, { 'Content-Range': `bytes */${size}`, 'Content-Length': 0, 'Accept-Ranges': 'bytes' });
+        return res.end();
+      }
+      range = { start, end };
+      headers['Content-Range'] = `bytes ${start}-${end}/${size}`;
+      headers['Content-Length'] = end - start + 1;
+    }
+  }
+  res.writeHead(range ? 206 : 200, headers);
+  if (pdfRequest?.method === 'HEAD') return res.end();
+  const stream = createReadStream(file, range);
+  res.once('close', () => stream.destroy());
+  stream.on('error', () => res.destroy()).pipe(res);
 }
 
 const watched = /\.(tex|bib|bbl|sty|cls|bst|def|clo|cfg|png|jpe?g|pdf|eps|svg|pgf|tikz|dat|csv|tsv|ttf|otf)$/i;
 
-async function serve(project, port) {
+async function serve(project, port, paperPicker) {
   await access(assets.get('/vendor/pdf.mjs')).catch(() => {
     throw new Error('PDF.js is missing. Run npm ci in the tex-preview skill directory.');
   });
@@ -83,6 +108,7 @@ async function serve(project, port) {
   let building = false;
   let requested = 0;
   let timer;
+  let closing = false;
   function schedule() {
     requested++;
     clearTimeout(timer);
@@ -95,13 +121,13 @@ async function serve(project, port) {
     building = true;
     buildError = '';
     try {
-      const next = await compile(project, () => requested !== epoch);
+      const next = await compile(project, () => closing || requested !== epoch);
       if (next) latest = next;
     } catch (error) {
       if (requested === epoch) buildError = error.message;
     } finally {
       building = false;
-      if (requested !== epoch) timer = setTimeout(rebuild, 220);
+      if (!closing && requested !== epoch) timer = setTimeout(rebuild, 220);
     }
   }
 
@@ -127,6 +153,19 @@ async function serve(project, port) {
     try {
       if (req.headers.host !== new URL(origin).host) throw responseError('Invalid host.', 403);
       const { pathname, searchParams: q } = new URL(req.url, origin);
+      if (paperPicker && (pathname === '/api/papers' || pathname.startsWith('/open/'))) return await paperPicker.route(req, res, origin);
+      if (paperPicker && pathname === '/' && req.method === 'GET') {
+        const html = (await readFile(assets.get('/'), 'utf8'))
+          .replace('</head>', () => '<style>' + paperPicker.css + '</style></head>')
+          .replace('<!--paper-picker-->', () => paperPicker.html);
+        return res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }).end(html);
+      }
+      if (req.method === 'DELETE') {
+        if (req.headers.origin !== origin) throw responseError('Invalid origin.', 403);
+        const target = pathname.match(/^\/api\/review\/([^/]+)$/);
+        if (!target) throw responseError('Route not found.', 404);
+        return json(res, await review.remove(target[1]));
+      }
       if (req.method === 'POST') {
         if (req.headers.origin !== origin) throw responseError('Invalid origin.', 403);
         const input = await body(req);
@@ -138,19 +177,30 @@ async function serve(project, port) {
           const build = input.build === latest?.id ? latest : await getBuild(project, input.build);
           return json(res, await review.add(build, input), 201);
         }
+        if (pathname === '/api/review/erase') return json(res, await review.erase(input, () => latest?.id === input.build));
         if (pathname === '/api/thread') return json(res, await review.event(input.id, input, 'user'), 201);
         throw responseError('Route not found.', 404);
+      }
+      if (pathname === '/api/pdf' && ['GET', 'HEAD'].includes(req.method)) {
+        const id = q.get('id');
+        if (!isId(id)) throw responseError('找不到这个编译版本。', 404);
+        const pdf = id === latest?.id ? latest.pdf : join(project.dir, 'builds', id, basename(project.title, '.tex') + '.pdf');
+        return await sendFile(res, pdf, req);
       }
       if (req.method !== 'GET') throw responseError('Method not allowed.', 405);
       if (pathname === '/api/state') {
         return json(res, { id: latest?.id ?? null, title: project.title, building: building || Boolean(timer), error: buildError });
       }
-      if (pathname === '/api/review') return json(res, await review.list(latest));
+      if (pathname === '/api/review') {
+        const { tag, notes } = await review.snapshot(latest, req.headers['if-none-match']);
+        res.setHeader('ETag', tag);
+        if (!notes) return res.writeHead(304).end();
+        return json(res, notes);
+      }
       if (pathname.startsWith('/api/')) {
         const id = q.get('id');
         const build = id === latest?.id ? latest : await getBuild(project, id);
         if (!build) throw responseError('找不到这个编译版本。', 404);
-        if (pathname === '/api/pdf') return await sendFile(res, build.pdf);
         if (pathname === '/api/files') return json(res, { files: Object.keys(build.sources).sort(), main: build.main });
         if (pathname === '/api/source') {
           const file = q.get('file');
@@ -179,6 +229,7 @@ async function serve(project, port) {
     }
   });
   server.once('close', () => {
+    closing = true;
     watcher.close();
     clearTimeout(timer);
   });
@@ -190,7 +241,15 @@ async function serve(project, port) {
   }
   origin = 'http://127.0.0.1:' + server.address().port;
   schedule();
-  return { url: origin, pid: process.pid, main: project.main, stateDir: project.dir };
+  const close = () => new Promise((done) => {
+    server.close(done);
+    server.closeAllConnections();
+  });
+  return { url: origin, pid: process.pid, main: project.main, stateDir: project.dir, close };
+}
+
+export async function startTexServer(entry, options = {}) {
+  return serve(await openProject(entry, options), options.port ?? 0, options.paperPicker);
 }
 
 function parse(args) {
@@ -227,7 +286,10 @@ function parse(args) {
   }
   if (!Number.isSafeInteger(options.port) || options.port < 0 || options.port > 65535) throw new Error('Invalid port.');
   if (options.list && options.positionals.length > 1) throw new Error('Pass at most one directory with --list.');
-  if (!options.help && !options.list && options.positionals.length !== 1) throw new Error('Pass exactly one main .tex file.');
+  if (!options.help && !options.list && !options.positionals.length) throw new Error('Pass a main .tex file.');
+  if (options.positionals.length > 1 && (options.annotations || options.annotation || options.source || options.reply || options.state)) {
+    throw new Error('Use a single paper for Agent commands or --state-dir.');
+  }
   if ([options.annotations, options.annotation, options.source, options.reply].filter(Boolean).length > 1) {
     throw new Error('Choose a single read or reply command.');
   }
@@ -269,7 +331,7 @@ function compactThread(note) {
     id, body, status, current: target(current),
     ...((!current || current.file !== source.file || current.from !== source.from || current.to !== source.to) &&
       source && { source: target(source) }),
-    ...(!current && pdf && { pdf: { page: pdf.page, quote: pdf.quote } }),
+    ...(pdf?.ink ? { pdf: compactInk(pdf) } : !current && pdf && { pdf: { page: pdf.page, quote: pdf.quote } }),
     ...(replies.length && { replies }),
     ...(note.replies.length > replies.length && { omittedReplies: note.replies.length - replies.length }),
   };
@@ -296,6 +358,7 @@ async function main(args) {
   const options = parse(args);
   if (options.help) {
     console.log('node scripts/preview.mjs main.tex [--detach] [--root DIR] [--engine pdflatex|xelatex|lualatex] [--port N] [--state-dir DIR]\n'
+      + 'Switch papers in the same tab: node scripts/preview.mjs paper-a.tex paper-b.tex [notes/] --detach\n'
       + 'Discover active reviews: --list [DIR]\n'
       + 'Review queue: --annotations --brief [--status open|resolved] [--file PATH] [--limit N] [--offset N]\n'
       + 'One thread: --annotation ID [--context N] [--full]\n'
@@ -308,13 +371,20 @@ async function main(args) {
     console.log(JSON.stringify(await readReviewIndex(options.positionals[0] || process.cwd()), null, 2));
     return;
   }
+  if (options.positionals.length > 1) return (await import('./desk.mjs')).launchPapers(args);
   const project = await openProject(options.positionals[0], options);
   const review = createReview(project);
   const compact = options.brief || options.source || (options.annotation && !options.full);
   let result;
   if (options.annotations) {
-    result = options.brief ? await review.summary(options) :
-      { main: project.main, root: project.root, annotations: await review.list(await latestBuild(project)) };
+    result = options.brief ? await review.summary(options) : {
+      main: project.main, root: project.root,
+      annotations: (await review.list(await latestBuild(project))).map((note) => {
+        if (!note.pdf?.ink) return note;
+        const { ink, ...pdf } = note.pdf;
+        return { ...note, pdf: { ...pdf, ...compactInk(note.pdf) } };
+      }),
+    };
   } else if (options.annotation) {
     const latest = await latestBuild(project);
     const annotation = await review.get(latest, options.annotation);
@@ -349,7 +419,7 @@ async function main(args) {
   else console.log(JSON.stringify(result, null, compact ? 0 : 2));
 }
 
-main(process.argv.slice(2)).catch((error) => {
+if (import.meta.main) main(process.argv.slice(2)).catch((error) => {
   if (process.send) process.send({ error: error.message });
   else console.error('tex-preview:', error.message);
   process.exitCode = 1;

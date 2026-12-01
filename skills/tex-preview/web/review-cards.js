@@ -32,7 +32,7 @@ function diffPanel(diff, expanded) {
   return panel;
 }
 
-export function createReviewCard(note, { active, latest, expanded, open, submit, threadDrafts, report }) {
+export function createReviewCard(note, { active, latest, expanded, open, submit, remove, threadDrafts, report }) {
   const original = note.build !== latest;
   const resolved = note.status === 'resolved';
   const card = element('article', undefined, 'note ' + note.status);
@@ -45,6 +45,7 @@ export function createReviewCard(note, { active, latest, expanded, open, submit,
   const heading = element('div', undefined, 'note-header');
   const metaLeft = element('div', undefined, 'note-meta-left');
   metaLeft.append(element('span', place, 'note-location'));
+  if (note.pdf?.ink) metaLeft.append(element('span', '画笔', 'note-ink-tag'));
   if (original && !note.current) metaLeft.append(element('span', '位置待确认', 'note-stale'));
   heading.append(metaLeft);
 
@@ -70,7 +71,7 @@ export function createReviewCard(note, { active, latest, expanded, open, submit,
 
   // 2. Primary Comment Body
   const mode = note.current && !note.pdf ? 'source' : original && !note.current ? 'original' : 'current';
-  const body = action(note.body, () => open(note, mode), report, 'note-body');
+  const body = action(note.body || '未添加说明的笔迹', () => open(note, mode), report, 'note-body');
   body.title = '定位批注';
   card.append(body);
 
@@ -107,7 +108,10 @@ export function createReviewCard(note, { active, latest, expanded, open, submit,
     report,
     'text-action ' + (resolved ? 'reopen-action' : 'resolve-action'),
   );
-  actions.append(replyButton, statusButton);
+  const deleteButton = action('删除', () => remove(note, deleteButton), report, 'text-action delete-action');
+  deleteButton.title = '删除批注 / Delete';
+  deleteButton.setAttribute('aria-label', '删除批注 / Delete');
+  actions.append(replyButton, statusButton, deleteButton);
   card.append(actions);
 
   function openReply() {

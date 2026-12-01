@@ -1,7 +1,11 @@
-import { readdir } from 'node:fs/promises';
+import { createHash } from 'node:crypto';
+import { lstat, readdir, rmdir, unlink } from 'node:fs/promises';
 import { join } from 'node:path';
+import { isDeepStrictEqual } from 'node:util';
 import { diffLines } from 'diff';
-import { ensureGitignore, forward, inverse, isId, newId, readJson, updateReviewIndex, writeJson } from './project.mjs';
+import { hasInkThreadContent, inkAnchor, isPencilInk } from '../web/ink.js';
+import { ensureGitignore, forward, inverse, isId, newId, readJson, updateReviewIndex } from './project.mjs';
+import { createHistory } from './review-history.mjs';
 
 const numberedEnvironment = /\\(begin|end)\{(equation|align|alignat|gather|multline|flalign|displaymath|figure|table)\*?\}/g;
 const uncomment = (line) => line.replace(/(?<!\\)(?:\\\\)*%.*$/, '');
@@ -218,14 +222,19 @@ function annotateError(message, status = 400) {
   return Object.assign(new Error(message), { status });
 }
 
-function readBody(value) {
-  if (typeof value !== 'string' || !value.trim() || value.length > 6000) {
+function readBody(value, allowEmpty = false) {
+  if (typeof value !== 'string' || (!allowEmpty && !value.trim()) || value.length > 6000) {
     throw annotateError('请输入批注或回复，最多 6000 字。');
   }
   return value.trim();
 }
 
 function pdfSelection(input) {
+  if (Object.hasOwn(input, 'ink')) {
+    const point = inkAnchor(input.page, input.ink, input.inkTool);
+    if (!point) throw annotateError('画笔笔迹无效。');
+    return point;
+  }
   const { page, x, y, rects } = input;
   if (!Number.isSafeInteger(page) || page < 1 || ![x, y].every(Number.isFinite) ||
       !Array.isArray(rects) || rects.length > 150 || !rects.every((rect) =>
@@ -235,67 +244,174 @@ function pdfSelection(input) {
   return { page, x, y, rects, quote: typeof input.quote === 'string' ? input.quote.slice(0, 2000) : '' };
 }
 
+export function compactInk(pdf) {
+  return pdf?.ink ? { kind: 'ink', page: pdf.page, bounds: pdf.rects[0],
+    ...(pdf.inkTool && { inkTool: pdf.inkTool }) } : null;
+}
+
+const chronological = (a, b) => a.created.localeCompare(b.created) || a.id.localeCompare(b.id);
+const missing = (error) => {
+  if (error.code === 'ENOENT') return null;
+  throw error;
+};
+const metadata = (path) => lstat(path).catch(missing);
+const tombstonePrefix = '.deleted-';
+
+async function legacyEntries(path) {
+  if (!(await metadata(path))?.isDirectory()) return [];
+  return await readdir(path, { withFileTypes: true }).catch(missing) || [];
+}
+
+async function legacyJson(path) {
+  if (!(await metadata(path))?.isFile()) return null;
+  return readJson(path, null).catch((error) => {
+    // A malformed or unrecognized file is not a known legacy record.
+    if (error instanceof SyntaxError) return null;
+    throw error;
+  });
+}
+
+async function legacyEvents(directory) {
+  const entries = (await legacyEntries(directory)).filter((entry) =>
+    entry.isFile() && entry.name.endsWith('.json') && isId(entry.name.slice(0, -5)));
+  return (await Promise.all(entries.map(async ({ name }) => {
+    const event = await legacyJson(join(directory, name));
+    return event?.id === name.slice(0, -5) && typeof event.created === 'string' &&
+      (['open', 'resolved'].includes(event.status) || (typeof event.body === 'string' && event.body.trim()))
+      ? event : null;
+  }))).filter(Boolean).sort(chronological);
+}
+
+const removeEmpty = (path) => rmdir(path).catch((error) => {
+  if (!['ENOENT', 'ENOTEMPTY', 'EEXIST'].includes(error.code)) throw error;
+});
+
+async function removeRepresented(path, value) {
+  if (isDeepStrictEqual(await legacyJson(path), value)) await unlink(path).catch(missing);
+}
+
+function stripHistory({ statusEvents, ...note }) {
+  return note;
+}
+
+function baseNote({ statusEvents, status, replies, ...note }) {
+  return note;
+}
+
+function historyFor(project) {
+  const notesDir = join(project.dir, 'notes');
+  return createHistory(project.gitignoreRoot ?? project.stateRoot, 'tex/' + project.projectKey, {
+    async loadLegacy() {
+      const entries = (await legacyEntries(notesDir)).filter((entry) => entry.isDirectory());
+      const deleted = entries.filter(({ name }) => name.startsWith(tombstonePrefix) && isId(name.slice(tombstonePrefix.length)))
+        .map(({ name }) => name.slice(tombstonePrefix.length)).sort();
+      const retired = new Set(deleted);
+      const notes = (await Promise.all(entries.filter(({ name }) => isId(name) && !retired.has(name)).map(async ({ name }) => {
+        const directory = join(notesDir, name);
+        const note = await legacyJson(join(directory, 'note.json'));
+        if (note?.id !== name || !isId(note.build) || typeof note.created !== 'string' || typeof note.body !== 'string') return null;
+        const events = await legacyEvents(directory);
+        const statusEvents = events.filter((event) => event.status);
+        return { ...note, status: statusEvents.at(-1)?.status ?? 'open', replies: events.filter((event) => event.body), statusEvents };
+      }))).filter(Boolean).sort(chronological);
+      if (!notes.length && !deleted.length) return null;
+      await ensureGitignore(project.gitignoreRoot);
+      return { version: 1, notes, deleted };
+    },
+    async cleanupLegacy(committed) {
+      if (!(await metadata(notesDir))?.isDirectory()) return;
+      for (const note of committed.notes) {
+        const directory = join(notesDir, note.id);
+        if (!(await metadata(directory))?.isDirectory()) continue;
+        const path = join(directory, 'note.json');
+        const original = baseNote(note);
+        if (!isDeepStrictEqual(await legacyJson(path), original)) continue;
+        const imported = new Map([...note.replies, ...(note.statusEvents ?? [])].map((event) => [event.id, event]));
+        let unimported = false;
+        for (const event of await legacyEvents(directory)) {
+          if (isDeepStrictEqual(imported.get(event.id), event)) await removeRepresented(join(directory, event.id + '.json'), event);
+          else unimported = true;
+        }
+        if (!unimported) await removeRepresented(path, original);
+        await removeEmpty(directory);
+      }
+      for (const id of committed.deleted) {
+        const path = join(notesDir, tombstonePrefix + id);
+        // Empty renamed folders are the legacy tombstones. Retain any payload or
+        // colliding legacy note directory, rather than exposing that note to an old reader.
+        if (!(await metadata(join(notesDir, id))) && (await metadata(path))?.isDirectory()) await removeEmpty(path);
+      }
+      await removeEmpty(notesDir);
+    },
+  });
+}
+
+const threads = (state, file) => state.notes.filter((note) => !file || note.source?.file === file).sort(chronological);
+const find = (state, id) => isId(id) ? state.notes.find((note) => note.id === id) : null;
+const notFound = () => annotateError('找不到这条批注。', 404);
+const snapshotTag = (buildId, revision) => '"' + createHash('sha256').update((buildId ?? '') + ',' + revision).digest('hex') + '"';
+
+function retire(state, ids) {
+  const removing = new Set(ids);
+  state.notes = state.notes.filter((note) => !removing.has(note.id));
+  state.deleted.push(...ids);
+}
+
 export function createReview(project) {
-  const notes = join(project.dir, 'notes');
-  const folder = (id) => join(notes, id);
-  async function get(id) {
-    return isId(id) ? readJson(join(folder(id), 'note.json'), null) : null;
-  }
-  async function entries(path) {
-    return readdir(path).catch((error) => {
-      if (error.code === 'ENOENT') return [];
-      throw error;
-    });
-  }
-  async function thread(note) {
-    const events = (await Promise.all((await entries(folder(note.id)))
-      .filter((name) => name.endsWith('.json') && isId(name.slice(0, -5)))
-      .map((name) => readJson(join(folder(note.id), name), null)))).filter(Boolean)
-      .sort((a, b) => a.created.localeCompare(b.created) || a.id.localeCompare(b.id));
-    return { ...note, status: events.findLast((event) => event.status)?.status || 'open',
-      replies: events.filter((event) => event.body) };
-  }
-  async function threads(file) {
-    const ids = (await entries(notes)).filter(isId);
-    const records = (await Promise.all(ids.map(get))).filter((note) => note && (!file || note.source?.file === file));
-    records.sort((a, b) => a.created.localeCompare(b.created) || a.id.localeCompare(b.id));
-    return Promise.all(records.map(thread));
-  }
+  const history = historyFor(project);
   function detail(note, build) {
     const current = build && relocate(build, note.source, build.id === note.build);
-    return { ...note, current, diff: current && diffLines(note.source.excerpt.join('\n') + '\n', current.excerpt.join('\n') + '\n')
+    return { ...stripHistory(note), current, diff: current && diffLines(note.source.excerpt.join('\n') + '\n', current.excerpt.join('\n') + '\n')
       .filter(({ added, removed }) => added || removed) };
   }
   async function syncIndex() {
     if (!project.gitignoreRoot) return;
-    const all = await threads();
-    const openCount = all.filter((note) => note.status === 'open').length;
-    await updateReviewIndex(project.revDir, 'tex:' + project.projectKey, {
-      kind: 'tex',
-      key: project.projectKey,
-      entry: project.input,
-      root: project.scope || '.',
-      engine: project.engine,
-      stateDir: 'tex/' + project.projectKey,
-      openCount,
-      totalCount: all.length,
-    });
+    // A peer can publish a newer review between our read and the index merge.
+    // Recheck the ref after merging so a late writer cannot leave stale counts.
+    let snapshot = await history.read();
+    for (;;) {
+      const { state, revision } = snapshot;
+      await updateReviewIndex(project.revDir, 'tex:' + project.projectKey, {
+        kind: 'tex',
+        key: project.projectKey,
+        entry: project.input,
+        root: project.scope || '.',
+        engine: project.engine,
+        stateDir: 'tex/' + project.projectKey,
+        historyRef: 'refs/heads/tex/' + project.projectKey,
+        openCount: state.notes.filter((note) => note.status === 'open').length,
+        totalCount: state.notes.length,
+      });
+      snapshot = await history.read();
+      if (snapshot.revision === revision) return;
+    }
   }
+  let cached;
   return {
     syncIndex,
+    async snapshot(build, knownTag) {
+      const snapshot = await history.read();
+      const tag = snapshotTag(build?.id, snapshot.revision);
+      if (tag === knownTag) return { tag };
+      if (cached?.tag !== tag) cached = { tag, notes: threads(snapshot.state).map((note) => detail(note, build)) };
+      return cached;
+    },
     async add(build, input) {
-      const body = readBody(input.body);
       if (!build || build.id !== input.build) throw annotateError('找不到选区对应的编译版本。', 409);
+      let pdf = input.pdf ? pdfSelection(input.pdf) : null;
+      const body = readBody(input.body, Boolean(pdf?.ink));
       const id = input.submissionId ?? newId();
       if (!isId(id)) throw annotateError('批注标识无效。');
-      const previous = input.submissionId && await get(id);
-      const alreadySaved = (note) => {
-        if (note?.build === build.id && note.body === body) return note;
+      const checkSubmission = (state) => {
+        if (state.deleted.includes(id)) throw annotateError('此批注已删除。', 409);
+        const previous = find(state, id);
+        if (!previous) return null;
+        if (previous.build === build.id && previous.body === body) return baseNote(previous);
         throw annotateError('此草稿已保存。请检查对应批注。', 409);
       };
-      if (previous) return alreadySaved(previous);
+      const previous = checkSubmission((await history.read()).state);
+      if (previous) return previous;
       let source = input.source && anchorFor(build, input.source.file, input.source.from, input.source.to, input.source);
-      let pdf = input.pdf ? pdfSelection(input.pdf) : null;
       if (!source && pdf) {
         const hit = await inverse(project, build, pdf.page, pdf.x, pdf.y);
         if (hit) {
@@ -318,42 +434,85 @@ export function createReview(project) {
       }
       if (!source && !pdf) throw annotateError('请选择一段 TeX 源码或一个 PDF 位置。');
       const note = { id, body, build: build.id, created: new Date().toISOString(), source: source || null, pdf };
-      try {
-        await ensureGitignore(project.gitignoreRoot);
-        await writeJson(join(folder(id), 'note.json'), note, { exclusive: true });
-      } catch (error) {
-        if (error.code !== 'EEXIST') throw error;
-        return alreadySaved(await get(id));
-      }
+      await ensureGitignore(project.gitignoreRoot);
+      const saved = await history.update('Add annotation ' + id, (state) => {
+        const existing = checkSubmission(state);
+        if (existing) return existing;
+        state.notes.push({ ...note, status: 'open', replies: [], statusEvents: [] });
+        return note;
+      });
       await syncIndex();
-      return note;
+      return saved;
     },
     async list(build) {
-      return (await threads()).map((note) => detail(note, build));
+      return threads((await history.read()).state).map((note) => detail(note, build));
     },
     async summary({ file, status, limit, offset }) {
-      const matching = (await threads(file)).filter((note) => !status || note.status === status);
+      const matching = threads((await history.read()).state, file).filter((note) => !status || note.status === status);
       const items = matching.slice(offset, offset + limit).map(({ id, body, source, pdf, status, replies }) => ({
         id, preview: body.length > 120 ? body.slice(0, 119) + '…' : body, status, replyCount: replies.length,
         original: source ? { file: source.file, from: source.from, to: source.to } : { page: pdf?.page ?? null },
+        ...(pdf?.ink && { pdf: compactInk(pdf) }),
       }));
       return { total: matching.length, offset, annotations: items };
     },
     async get(build, id) {
-      const note = await get(id);
-      if (!note) throw annotateError('找不到这条批注。', 404);
-      return detail(await thread(note), build);
+      if (!isId(id)) throw notFound();
+      const note = find((await history.read()).state, id);
+      if (!note) throw notFound();
+      return detail(note, build);
+    },
+    async remove(id) {
+      if (!isId(id)) throw annotateError('批注标识无效。');
+      await history.update('Delete annotation ' + id, (state) => {
+        if (state.deleted.includes(id)) return;
+        if (!find(state, id)) throw notFound();
+        retire(state, [id]);
+      });
+      await syncIndex();
+      return { deleted: id };
+    },
+    async erase({ build, page, ids, tag, confirmThreads }, isCurrent) {
+      if (!isId(build) || !Number.isSafeInteger(page) || page < 1 || typeof tag !== 'string' ||
+          !Array.isArray(ids) || !ids.length || !ids.every(isId)) throw annotateError('橡皮擦选区无效。');
+      const stale = () => annotateError('PDF 版本或批注已更新，请重新擦除。', 409);
+      if (!isCurrent()) throw stale();
+      const unique = [...new Set(ids)];
+      await history.update('Erase pencil annotations', (state, revision) => {
+        if (tag !== snapshotTag(build, revision) || !isCurrent()) throw stale();
+        const targets = unique.map((id) => find(state, id));
+        if (targets.some((note) => note?.build !== build || note.pdf?.page !== page || !isPencilInk(note.pdf))) {
+          throw annotateError('只能擦除当前 PDF 页面上的铅笔批注。', 409);
+        }
+        if (confirmThreads !== true && targets.some(hasInkThreadContent)) {
+          throw annotateError('擦除带说明或回复的笔迹需要确认。', 409);
+        }
+        retire(state, unique);
+      });
+      await syncIndex();
+      return { deleted: unique };
     },
     async event(noteId, input, author) {
-      if (!await get(noteId)) throw annotateError('找不到这条批注。', 404);
+      if (!isId(noteId)) throw notFound();
       const id = newId();
       const created = new Date().toISOString();
-      const event = input.status ? { id, created, status: input.status } : { id, created, body: readBody(input.body), author };
-      if (event.status && !['open', 'resolved'].includes(event.status)) throw annotateError('批注状态无效。');
-      await ensureGitignore(project.gitignoreRoot);
-      await writeJson(join(folder(noteId), id + '.json'), event);
+      const saved = await history.update((input.status ? 'Change annotation status ' : 'Reply to annotation ') + noteId, (state) => {
+        const note = find(state, noteId);
+        if (!note) throw notFound();
+        if (input.status) {
+          if (!['open', 'resolved'].includes(input.status)) throw annotateError('批注状态无效。');
+          const event = { id, created, status: input.status };
+          note.status = event.status;
+          (note.statusEvents ??= []).push(event);
+          return event;
+        }
+        const event = { id, created, body: readBody(input.body), author };
+        note.replies.push(event);
+        note.replies.sort(chronological);
+        return event;
+      });
       await syncIndex();
-      return event;
+      return saved;
     },
   };
 }

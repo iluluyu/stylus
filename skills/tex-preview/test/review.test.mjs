@@ -1,10 +1,12 @@
 import assert from 'node:assert/strict';
+import { execFile } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
-import { cp, mkdir, mkdtemp, readFile, readdir, rename, rm, writeFile } from 'node:fs/promises';
+import { cp, mkdir, mkdtemp, readFile, readdir, rename, rm, symlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { basename, join } from 'node:path';
 import { test } from 'node:test';
-import { compile, forward, inverse, latestBuild, openProject, readReviewIndex } from '../scripts/project.mjs';
+import { promisify } from 'node:util';
+import { compile, forward, getBuild, inverse, latestBuild, openProject, readReviewIndex } from '../scripts/project.mjs';
 import { anchorFor, createReview, relocate } from '../scripts/review.mjs';
 
 test('a saved equation review survives edits, repagination and a failed build', async (t) => {
@@ -96,8 +98,89 @@ test('a moved project retains designs/rev/tex state, SyncTeX, auto-gitignore, an
   const indexed = await readReviewIndex(join(relocated, 'paper-a'));
   assert.equal(indexed.entries.length, 1);
   assert.equal(indexed.entries[0].kind, 'tex');
+  assert.equal(indexed.entries[0].stateDir, 'tex/' + project.projectKey);
+  assert.equal(indexed.entries[0].historyRef, 'refs/heads/tex/' + project.projectKey);
   assert.equal(indexed.entries[0].openCount, 1);
   await review.event(note.id, { status: 'resolved' }, 'user');
   const afterResolve = await readReviewIndex(join(relocated, 'paper-a'));
   assert.equal(afterResolve.entries[0].openCount, 0);
+
+  const build4 = await compile(project);
+  const build5 = await compile(project);
+  // A resolved (but not deleted) note still needs the original PDF bundle.
+  assert.deepEqual((await readdir(join(project.dir, 'builds'))).sort(), [archived.id, build4.id, build5.id].sort());
+  assert.match((await readFile((await getBuild(project, note.build)).pdf)).subarray(0, 5).toString(), /^%PDF-/);
+  await review.remove(note.id);
+  const build6 = await compile(project);
+  assert.deepEqual((await readdir(join(project.dir, 'builds'))).sort(), [build5.id, build6.id].sort());
+
+  // A successful compile must not garbage-collect anything if review storage is unreadable.
+  const ref = join(project.revDir, 'history.git', 'refs', 'heads', 'tex', project.projectKey);
+  const hash = (await readFile(ref, 'utf8')).trim();
+  await writeFile(ref, '1'.repeat(hash.length) + '\n');
+  await assert.rejects(review.list(build6));
+  const build7 = await compile(project);
+  assert.deepEqual((await readdir(join(project.dir, 'builds'))).sort(), [build5.id, build6.id, build7.id].sort());
+});
+
+test('legacy review migration preserves events, tombstones and unknown files in an explicit state root', async (t) => {
+  const scratch = await mkdtemp(join(tmpdir(), 'tex-legacy-review-'));
+  t.after(() => rm(scratch, { recursive: true, force: true }));
+  const main = join(scratch, 'paper.tex');
+  await writeFile(main, '% Fixture: no build needed');
+  const state = join(scratch, 'custom-store');
+  const project = await openProject(main, { state });
+  const notes = join(project.dir, 'notes');
+  const build = { id: '1000000000', sources: {} };
+  const pdf = { page: 1, x: 5, y: 6, rects: [], quote: '' };
+  const note = { id: '1000000001', build: build.id, created: '2026-01-01T00:00:00Z', source: null, body: 'Legacy note', pdf };
+  const reply = { id: '1000000002', created: '2026-01-02T00:00:00Z', body: 'Existing reply', author: 'agent' };
+  const resolved = { id: '1000000003', created: '2026-01-04T00:00:00Z', status: 'resolved' };
+  const opened = { id: '1000000004', created: '2026-01-03T00:00:00Z', status: 'open' };
+  const deleted = ['1000000005', '1000000006'];
+  const directory = join(notes, note.id);
+  const marker = (id) => join(notes, '.deleted-' + id);
+  const retiredAttachment = join(marker(deleted[1]), 'attachment.txt');
+  const unknown = join(directory, '1000000007.json');
+  const link = join(directory, 'custom-link');
+  const unrelated = join(scratch, 'unrelated.txt');
+  await Promise.all([directory, ...deleted.map(marker)].map((path) => mkdir(path, { recursive: true })));
+  await Promise.all([
+    writeFile(join(directory, 'note.json'), JSON.stringify(note)),
+    ...[reply, resolved, opened].map((event) => writeFile(join(directory, event.id + '.json'), JSON.stringify(event))),
+    writeFile(unknown, '{"unrecognized":true}'),
+    writeFile(retiredAttachment, 'Keep tombstone contents.'),
+    writeFile(unrelated, 'Not part of the review.'),
+    symlink(unrelated, link),
+  ]);
+
+  const review = createReview(project);
+  const [thread] = await review.list(build);
+  assert.deepEqual(thread, { ...note, status: 'resolved', replies: [reply], current: null, diff: null });
+  assert.deepEqual((await readdir(directory)).sort(), [basename(unknown), basename(link)].sort());
+  assert.equal(await readFile(link, 'utf8'), 'Not part of the review.');
+  assert.equal(await readFile(retiredAttachment, 'utf8'), 'Keep tombstone contents.');
+  await assert.rejects(readdir(marker(deleted[0])), { code: 'ENOENT' });
+  await assert.rejects(readdir(project.revDir), { code: 'ENOENT' });
+
+  const git = async (...args) => (await promisify(execFile)('git', ['--git-dir=' + join(state, 'history.git'), ...args])).stdout.trim();
+  const ref = 'refs/heads/tex/' + project.projectKey;
+  assert.equal(await git('ls-tree', '--name-only', ref), 'annotations.json');
+  assert.deepEqual(JSON.parse(await git('show', ref + ':annotations.json')), {
+    version: 1, notes: [{ ...note, status: 'resolved', replies: [reply], statusEvents: [opened, resolved] }], deleted,
+  });
+  const initialRevision = await git('rev-parse', ref);
+  await assert.rejects(review.add(build, { build: build.id, body: 'Old draft', submissionId: deleted[0], pdf }), { status: 409 });
+  assert.deepEqual(await review.remove(deleted[0]), { deleted: deleted[0] });
+  assert.equal(await git('rev-parse', ref), initialRevision);
+
+  // A legacy writer that did not upgrade yet must not overwrite the Git ref
+  // or lose its unimported files when a new installation reads the project.
+  const late = { ...note, id: '1000000008', body: 'Later legacy write' };
+  const lateDir = join(notes, late.id);
+  await mkdir(lateDir);
+  await writeFile(join(lateDir, 'note.json'), JSON.stringify(late));
+  assert.deepEqual((await createReview(project).list(build)).map(({ id }) => id), [note.id]);
+  assert.deepEqual(JSON.parse(await readFile(join(lateDir, 'note.json'), 'utf8')), late);
+  assert.equal(await git('rev-parse', ref), initialRevision);
 });

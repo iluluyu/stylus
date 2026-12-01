@@ -2,6 +2,9 @@ import * as pdfjs from '/vendor/pdf.mjs';
 import { EventBus, PDFLinkService, PDFViewer } from '/vendor/pdf_viewer.mjs';
 import { createReviewWindow, isCompact, showPdfPane, showSourcePane, sourceVisible } from '/layout.js';
 import { createReviewCard } from '/review-cards.js';
+import { hasInkThreadContent, inkAnchor, isPencilInk, MAX_INK_POINTS, translatePdfAnchor } from '/ink.js';
+import { beginInkEraser, inkEraserCursor, installDrawingMenu, isPenEraser, makePenSession } from '/drawing-tools.js';
+import { installPdfZoom } from '/pdf-zoom.js';
 
 const $ = (id) => document.getElementById(id);
 const workspace = $('workspace');
@@ -19,12 +22,23 @@ let shown = null;
 let buildQueue = Promise.resolve();
 let historicalPinned = false;
 let pdfTask;
-let scale = 'page-width';
+let renderedBuild = null;
 let beforePdfFullscreen = null;
 let notes = [];
-let notesFingerprint = '';
+let notesTag = '';
+let notesRequest = 0;
+let notesByPage = new Map();
+let notesById = new Map();
 let activeNote = null;
 let mark = null;
+let markOwner = null;
+const pdfControls = workspace.querySelectorAll('.pdf-nav, .pdf-sep, .pdf-zoom, .zoom-sep');
+let deletingNote = null;
+let stroke = null;
+let drawingTool = null;
+let penPath = null;
+let eraseSweep = null;
+let choosingTool = 0;
 let draft = null;
 let savingDraft = null;
 let textTarget = null;
@@ -34,6 +48,9 @@ let sourceFile = null;
 let sourceFiles = [];
 let sourceLines = [];
 let sourceRequest = 0;
+let sourceBuild = null;
+let filesRequest = null;
+const gutterButtons = new Map();
 let selectionRange = null;
 let reviewAnchor = null;
 let reviewFilter = 'all';
@@ -41,37 +58,11 @@ let drag = null;
 let noticeTimer;
 const threadDrafts = new Map();
 
-let viewerWidth = 0;
-let viewerHeight = 0;
-new ResizeObserver(() => {
-  const width = container.clientWidth;
-  const height = container.clientHeight;
-  if (viewerWidth !== width && scale === 'page-width' ||
-      (viewerWidth !== width || viewerHeight !== height) && scale === 'page-fit') applyPdfZoom();
-  viewerWidth = width;
-  viewerHeight = height;
-}).observe(container);
-
-function applyPdfZoom() {
-  const page = viewer.getPageView(viewer.currentPageNumber - 1);
-  if (!page || !container.clientWidth) return;
-  if (scale === 'page-width' || scale === 'page-fit') {
-    const gutter = parseFloat(getComputedStyle(container).getPropertyValue('--pdf-gutter'));
-    const available = Math.max(1, container.clientWidth - 2 * gutter);
-    const width = !isCompact() && sourceVisible() ? available : Math.min(880, available);
-    const widthScale = (width / page.width) * page.scale;
-    const outset = parseFloat(getComputedStyle($('viewer')).paddingTop);
-    const heightScale = Math.max(1, container.clientHeight - outset - 12) / page.height * page.scale;
-    viewer.currentScaleValue = scale === 'page-fit' ? Math.min(widthScale, heightScale) : widthScale;
-  } else viewer.currentScaleValue = scale === 'page-actual' ? 1 : scale;
-}
-
-function updateZoomControl() {
-  const percentage = Math.round(viewer.currentScale * 100) + '%';
-  $('custom-zoom').textContent = percentage;
-  $('fit').value = typeof scale === 'number' ? 'custom' : scale;
-  $('fit').title = '当前缩放 ' + percentage;
-}
+const { applyPdfZoom, updateZoomControl } = installPdfZoom({
+  workspace, source: $('source-code'), container, viewer, fit: $('fit'), custom: $('custom-zoom'),
+  zoomIn: $('zoom-in'), zoomOut: $('zoom-out'),
+  drawing: () => drag || stroke || penPath || eraseSweep,
+});
 
 async function api(path, payload) {
   const response = await fetch('/api/' + path, payload ? {
@@ -140,36 +131,55 @@ function placeSelectionTools(at) {
   tools.style.top = Math.max(8, Math.min(innerHeight - height - 8, at.top > height + 12 ? at.top - height - 8 : at.bottom + 8)) + 'px';
 }
 
-function showBuild(id) {
-  const next = buildQueue.then(() => switchBuild(id));
+function queueBuild(task) {
+  const next = buildQueue.then(task);
   buildQueue = next.catch(() => {});
   return next;
 }
 
+function showBuild(id) {
+  return queueBuild(() => switchBuild(id));
+}
+
 async function switchBuild(id) {
-  if (!id || id === shown) return;
+  if (!id || (id === shown && id === renderedBuild)) return;
+  setBox(false);
+  setPen(false);
+  shown = id;
+  mark = null;
+  markOwner = null;
+  textTarget = null;
+  sourceSelection = null;
+  sourceFocus = null;
+  updatePdfSurface();
+  updateHistory();
+  await Promise.all([
+    sourceVisible() && showSource(undefined, sourceFile, false),
+    loadPdf(id),
+  ]);
+}
+
+async function loadPdf(id) {
   const page = viewer.currentPageNumber || 1;
   const oldTask = pdfTask;
   const next = pdfjs.getDocument({
     url: '/api/pdf?' + new URLSearchParams({ id }),
     cMapUrl: '/vendor/cmaps/', standardFontDataUrl: '/vendor/standard_fonts/',
     wasmUrl: '/vendor/wasm/', iccUrl: '/vendor/iccs/',
-    disableRange: true,
+    disableAutoFetch: true, disableStream: true,
   });
   try {
     const pdf = await next.promise;
-    shown = id;
-    mark = null;
-    textTarget = null;
-    sourceSelection = null;
-    sourceFocus = null;
-    updateSelectionButtons();
-    $('empty-pdf').hidden = true;
-    const ready = new Promise((resolve) => eventBus.on('pagesinit', resolve, { once: true }));
-    viewer.setDocument(pdf);
-    linkService.setDocument(pdf);
-    await ready;
+    const events = new AbortController();
+    try {
+      const ready = new Promise((resolve) => eventBus.on('pagesinit', resolve, { once: true, signal: events.signal }));
+      viewer.setDocument(pdf);
+      linkService.setDocument(pdf);
+      await Promise.all([ready, viewer.firstPagePromise]);
+    } finally { events.abort(); }
     pdfTask = next;
+    renderedBuild = id;
+    updatePdfSurface();
     void oldTask?.destroy().catch(() => {});
     const targetPage = Math.min(page, pdf.numPages);
     if (targetPage > 1) viewer.currentPageNumber = targetPage;
@@ -179,8 +189,6 @@ async function switchBuild(id) {
     $('page').value = targetPage;
     $('page').max = pdf.numPages;
     $('pages').textContent = '/ ' + pdf.numPages;
-    updateHistory();
-    if (sourceVisible()) await showSource(undefined, sourceFile, false);
   } catch (error) {
     if (pdfTask !== next) void next.destroy().catch(() => {});
     throw error;
@@ -190,9 +198,36 @@ async function switchBuild(id) {
 function updateHistory() {
   const historical = Boolean(shown && shown !== latest);
   $('history').hidden = !historical;
-  $('box-note').disabled = historical || !shown;
-  if (historical) setBox(false);
+  $('box-note').disabled = $('pen-note').disabled = historical || !shown;
+  if (historical) {
+    setBox(false);
+    setPen(false);
+  }
   updateSelectionButtons();
+}
+
+function updatePdfSurface() {
+  const ready = Boolean(shown && renderedBuild === shown);
+  container.hidden = !ready;
+  $('empty-pdf').hidden = ready;
+  if (shown && !ready) $('empty-pdf').textContent = '正在加载 PDF…';
+  for (const control of pdfControls) control.hidden = !ready;
+  dockReview();
+}
+
+async function ensurePdfPage() {
+  return queueBuild(async () => {
+    if (!shown || renderedBuild !== shown) return false;
+    showPdfPane();
+    // SyncTeX and drawing need the page's geometry, even before it finishes painting.
+    const page = viewer.getPageView(viewer.currentPageNumber - 1);
+    if (!page) return false;
+    if (!page.pdfPage) {
+      const pdfPage = await viewer.pdfDocument.getPage(page.id);
+      if (!page.pdfPage) page.setPdfPage(pdfPage);
+    }
+    return true;
+  });
 }
 
 function pageFor(child) {
@@ -205,17 +240,15 @@ function geometry(page) {
     native: view.pdfPage.getViewport({ scale: 1, rotation: 0 }) };
 }
 
-function offsetToPoint(page, x, y) {
-  const { frame, viewport, native } = geometry(page);
+function offsetToPoint(page, x, y, { frame, viewport, native } = geometry(page)) {
   return native.convertToViewportPoint(...viewport.convertToPdfPoint(x - frame.left, y - frame.top));
 }
 
-function rectToPage(page, rect) {
-  const { frame } = geometry(page);
-  return [
-    ...offsetToPoint(page, Math.max(frame.left, rect.left), Math.max(frame.top, rect.top)),
-    ...offsetToPoint(page, Math.min(frame.right, rect.right), Math.min(frame.bottom, rect.bottom)),
-  ];
+function rectToPage(page, rect, geom = geometry(page)) {
+  const { frame } = geom;
+  const [a, b] = offsetToPoint(page, ...clampToPage(frame, rect.left, rect.top), geom);
+  const [c, d] = offsetToPoint(page, ...clampToPage(frame, rect.right, rect.bottom), geom);
+  return [Math.min(a, c), Math.min(b, d), Math.max(a, c), Math.max(b, d)];
 }
 
 function selectionPoint(page, rects, quote = '') {
@@ -223,12 +256,11 @@ function selectionPoint(page, rects, quote = '') {
   return { page: Number(page.dataset.pageNumber), x: (x1 + x2) / 2, y: (y1 + y2) / 2, rects, quote };
 }
 
-function nativeToViewport(page, x, y) {
-  const { viewport, native } = geometry(page);
+function nativeToViewport({ viewport, native }, x, y) {
   return viewport.convertToViewportPoint(...native.convertToPdfPoint(x, y));
 }
 
-function findPdfWord(page, point) {
+function findPdfWord(page, point, geom) {
   const layer = page.querySelector('.textLayer');
   const quote = point.matchWord;
   if (!quote || !layer || !point.rects?.length) return null;
@@ -245,32 +277,68 @@ function findPdfWord(page, point) {
       range.setEnd(node, end);
       const bounds = range.getBoundingClientRect();
       if (!bounds.width || !bounds.height) continue;
-      const [x, y] = offsetToPoint(page, (bounds.left + bounds.right) / 2, (bounds.top + bounds.bottom) / 2);
+      const [x, y] = offsetToPoint(page, (bounds.left + bounds.right) / 2, (bounds.top + bounds.bottom) / 2, geom);
       if (!point.rects.some(([left, top, right, bottom]) => x >= left && x <= right && y >= top - 2 && y <= bottom + 2)) continue;
       if (found) return null;
-      found = rectToPage(page, bounds);
+      found = rectToPage(page, bounds, geom);
     }
   }
   return found;
 }
 
+const svg = (tag) => document.createElementNS('http://www.w3.org/2000/svg', tag);
+
+function inkLayer(geom, className) {
+  const layer = svg('svg');
+  layer.classList.add('ink-layer', className);
+  layer.setAttribute('viewBox', `0 0 ${geom.viewport.width} ${geom.viewport.height}`);
+  layer.setAttribute('preserveAspectRatio', 'none');
+  return layer;
+}
+
+function paintInk(path, ink, geom) {
+  path.setAttribute('d', ink.map(([x, y], index) => (index ? 'L' : 'M') + nativeToViewport(geom, x, y).join(' ')).join(' '));
+}
+
 function drawMarks(pageNumber) {
   const view = viewer.getPageView(pageNumber - 1);
-  if (!view?.pdfPage) return;
+  if (renderedBuild !== shown || !view?.pdfPage) return;
   const page = view.div;
-  page.querySelector('.review-marks')?.remove();
+  const old = page.querySelector('.review-marks');
+  const points = (notesByPage.get(shown + ':' + pageNumber) || [])
+    .filter((note) => !(note.id === markOwner && mark?.page === pageNumber))
+    .map((note) => ({ point: note.pdf, current: note.id === activeNote, note }));
+  if (mark?.page === pageNumber) points.push({ point: mark, current: true, note: markOwner && notesById.get(markOwner) });
+  if (draft?.build === shown && draft.pdf?.page === pageNumber) points.push({ point: draft.pdf, current: true });
+  if (!points.length) { old?.remove(); return; }
   const overlay = element('div', undefined, 'review-marks');
   overlay.setAttribute('aria-hidden', 'true');
-  const points = notes.filter((note) => note.build === shown && note.pdf?.page === pageNumber && note.status === 'open' &&
-    !(note.id === activeNote && mark?.page === pageNumber)).map((note) => ({ point: note.pdf, current: note.id === activeNote }));
-  if (mark?.page === pageNumber) points.push({ point: mark, current: true });
-  if (draft?.build === shown && draft.pdf?.page === pageNumber) points.push({ point: draft.pdf, current: true });
-  for (const { point, current } of points) {
-    const exact = findPdfWord(page, point);
+  const geom = geometry(page);
+  for (const { point, current, note } of points) {
+    if (point.ink) {
+      // The shared eraser fades an entire SVG for each hit, so isolate every path.
+      const ink = inkLayer(geom, 'saved-ink');
+      const path = svg('path');
+      path.classList.add('pdf-ink');
+      if (current) path.classList.add('current');
+      if (note?.status === 'resolved') path.classList.add('resolved');
+      if (note) {
+        path.classList.add('ink-link');
+        path.dataset.noteId = note.id;
+        const title = svg('title');
+        title.textContent = note.body || '未添加说明的笔迹';
+        path.append(title);
+      }
+      paintInk(path, point.ink, geom);
+      ink.append(path);
+      overlay.append(ink);
+      continue;
+    }
+    const exact = findPdfWord(page, point, geom);
     const rects = exact ? [exact] : point.rects?.length ? point.rects : [[point.x - 5, point.y - 11, point.x + 30, point.y + 5]];
     for (const [x1, y1, x2, y2] of rects) {
-      const [a, b] = nativeToViewport(page, x1, y1);
-      const [c, d] = nativeToViewport(page, x2, y2);
+      const [a, b] = nativeToViewport(geom, x1, y1);
+      const [c, d] = nativeToViewport(geom, x2, y2);
       const kind = exact ? 'text' : point.kind || (point.quote ? 'text' : point.rects?.length ? 'region' : 'sync');
       const indicator = element('div', undefined, 'review-mark ' + kind + (current ? ' current' : ''));
       Object.assign(indicator.style, { left: Math.min(a, c) + 'px', top: Math.min(b, d) + 'px',
@@ -278,26 +346,33 @@ function drawMarks(pageNumber) {
       overlay.append(indicator);
     }
   }
-  if (overlay.childElementCount) page.append(overlay);
+  if (old) old.replaceWith(overlay);
+  else page.append(overlay);
 }
 
 function redrawMarks() {
-  for (const page of $('viewer').querySelectorAll('.page[data-loaded]')) drawMarks(Number(page.dataset.pageNumber));
+  for (const view of viewer.getCachedPageViews()) drawMarks(view.id);
 }
 
-async function jumpPdf(point) {
+async function jumpPdf(point, owner = null) {
   if (!point) {
     notify('此处未找到对应的 PDF 位置。');
     return;
   }
-  showPdfPane();
+  if (!await ensurePdfPage()) return;
   if (isCompact() && reviewAnchor) setReview(false);
   const view = viewer.getPageView(point.page - 1);
   if (!view) return;
-  const pdfPage = view.pdfPage || await viewer.pdfDocument.getPage(point.page);
-  const native = pdfPage.getViewport({ scale: 1, rotation: 0 });
+  const id = shown;
+  if (!view.pdfPage) {
+    const pdfPage = await viewer.pdfDocument.getPage(point.page);
+    if (id !== shown) return;
+    if (!view.pdfPage) view.setPdfPage(pdfPage);
+  }
+  const native = view.pdfPage.getViewport({ scale: 1, rotation: 0 });
   const [x, y] = native.convertToPdfPoint(point.x, point.y);
   mark = point;
+  markOwner = owner;
   viewer.scrollPageIntoView({
     pageNumber: point.page, destArray: [null, { name: 'XYZ' }, x, y, null],
     ignoreDestinationZoom: true, center: 'both',
@@ -323,15 +398,16 @@ async function relocatedBox(note) {
   if (before.y < top - 24 || before.y > bottom + 24) return null;
   const dx = after.x - before.x;
   const dy = after.y - before.y;
-  const rects = pdf.rects.map(([x1, y1, x2, y2]) => [x1 + dx, y1 + dy, x2 + dx, y2 + dy]);
+  const moved = translatePdfAnchor(pdf, after.page, dx, dy);
+  if (!await ensurePdfPage() || shown !== revision) return null;
   const page = await viewer.pdfDocument.getPage(after.page);
   const viewport = page.getViewport({ scale: 1, rotation: 0 });
-  if (rects.some(([x1, y1, x2, y2]) => Math.min(x1, x2, y1, y2) < 0 ||
+  if (moved.rects.some(([x1, y1, x2, y2]) => Math.min(x1, x2, y1, y2) < 0 ||
       Math.max(x1, x2) > viewport.width || Math.max(y1, y2) > viewport.height)) return null;
-  return { ...pdf, page: after.page, x: pdf.x + dx, y: pdf.y + dy, rects };
+  return moved;
 }
 
-async function jumpSource(source, fallback = null) {
+async function jumpSource(source, fallback = null, owner = null) {
   const id = shown;
   const { file, line, from, to, kind } = source;
   const startLine = source.selection?.from ?? (kind ? line : from);
@@ -351,11 +427,11 @@ async function jumpSource(source, fallback = null) {
       rects.splice(0, 2, [a[0], a[1], a[2], b[3]]);
     }
   }
-  return jumpPdf({ ...first, rects, kind: 'sync', matchWord: matchWord.length <= 80 && !/[\n\\{}$]/.test(matchWord) ? matchWord : '' });
+  return jumpPdf({ ...first, rects, kind: 'sync', matchWord: matchWord.length <= 80 && !/[\n\\{}$]/.test(matchWord) ? matchWord : '' }, owner);
 }
 
 function sourceLine(number) {
-  return $('source-code').querySelector('.source-line[data-line="' + number + '"]');
+  return $('source-code').children[number - 1];
 }
 
 function noteSource(note) {
@@ -399,11 +475,11 @@ function updateGutters() {
     if (note.status === 'open') entry.open++;
     counts.set(anchor.from, entry);
   }
-  const markers = new Set([...$('source-code').querySelectorAll('.note-count')]);
+  const markedLines = new Set(gutterButtons.keys());
   for (const [line, { total, open }] of counts) {
     const row = sourceLine(line);
     if (!row) continue;
-    let button = row.querySelector('.note-count');
+    let button = gutterButtons.get(line);
     if (!button) {
       button = action(String(total), () => {
         const related = notes.map(noteSource).filter((anchor) => anchor?.file === sourceFile && anchor.from === line);
@@ -413,7 +489,8 @@ function updateGutters() {
         setReview(!isOpen, isOpen ? null : anchor);
       });
       button.className = 'note-count';
-      row.querySelector('.line-gutter').prepend(button);
+      row.firstElementChild.prepend(button);
+      gutterButtons.set(line, button);
     }
     button.textContent = total;
     button.classList.toggle('has-open', open > 0);
@@ -421,9 +498,12 @@ function updateGutters() {
     button.title = line + ' 行 · ' + total + ' 条批注' + (open ? '（' + open + ' 待处理）' : '（均已解决）');
     button.setAttribute('aria-label', '查看第 ' + line + ' 行的 ' + total + ' 条批注');
     button.setAttribute('aria-expanded', !$('review').hidden && reviewAnchor?.file === sourceFile && reviewAnchor.from === line);
-    markers.delete(button);
+    markedLines.delete(line);
   }
-  for (const button of markers) button.remove();
+  for (const line of markedLines) {
+    gutterButtons.get(line).remove();
+    gutterButtons.delete(line);
+  }
 }
 
 function selectionAtLine(selection, number, length) {
@@ -503,38 +583,69 @@ async function showSource(target, requestedFile = target?.file || sourceFile, re
   if (!shown) return;
   const id = shown;
   const request = ++sourceRequest;
-  const { files, main } = await api(route('files', {}, id));
+  if (filesRequest?.id !== id) {
+    const promise = api(route('files', {}, id)).catch((error) => {
+      if (filesRequest?.id === id) filesRequest = null;
+      throw error;
+    });
+    filesRequest = { id, promise };
+  }
+  const { files, main } = await filesRequest.promise;
   if (shown !== id || request !== sourceRequest) return;
   const file = files.includes(requestedFile) ? requestedFile : main;
-  const lines = await api(route('source', { file }, id));
-  if (shown !== id || request !== sourceRequest) return;
-  sourceFile = file;
-  sourceLines = lines;
-  sourceSelection = null;
-  sourceFocus = target?.file === file ? target : null;
-  renderFileMenu(files);
-  updateSelectionButtons();
-  const content = document.createDocumentFragment();
-  for (const [index, line] of lines.entries()) {
-    const number = index + 1;
-    const selected = Boolean(target && number >= target.from && number <= target.to);
-    const row = element('div', undefined, 'source-line' + (selected ? ' selected' : ''));
-    row.dataset.line = number;
-    const button = action(String(number), async () => jumpPdf(await api(route('forward', { file, line: number }, id))));
-    button.className = 'line-link';
-    button.setAttribute('aria-label', '在 PDF 中查看第 ' + number + ' 行');
-    const gutter = element('div', undefined, 'line-gutter');
-    gutter.append(button);
-    const word = selectionAtLine(sourceFocus?.selection, number, line.length);
-    if (word) row.classList.add('word-selected');
-    row.append(gutter, texCode(line, word));
-    content.append(row);
+  const previous = sourceFocus;
+  const next = target?.file === file ? target : null;
+  const wordAt = (line, number) => selectionAtLine(next?.selection, number, line.length);
+  if (sourceBuild === id && sourceFile === file) {
+    const affected = new Set();
+    for (const range of [previous, next]) {
+      if (range) for (let line = range.from; line <= range.to; line++) affected.add(line);
+    }
+    for (const number of affected) {
+      const row = sourceLine(number);
+      if (!row) continue;
+      const line = sourceLines[number - 1];
+      const word = wordAt(line, number);
+      row.classList.toggle('selected', Boolean(next && next.from <= number && number <= next.to));
+      if (word || row.classList.contains('word-selected')) row.lastElementChild.replaceWith(texCode(line, word));
+      row.classList.toggle('word-selected', Boolean(word));
+    }
+  } else {
+    const lines = await api(route('source', { file }, id));
+    if (shown !== id || request !== sourceRequest) return;
+    sourceBuild = id;
+    sourceFile = file;
+    sourceLines = lines;
+    renderFileMenu(files);
+    const content = document.createDocumentFragment();
+    for (const [index, line] of lines.entries()) {
+      const number = index + 1;
+      const selected = Boolean(next && number >= next.from && number <= next.to);
+      const row = element('div', undefined, 'source-line' + (selected ? ' selected' : ''));
+      row.dataset.line = number;
+      const button = action(String(number), async () => {
+        const point = await api(route('forward', { file, line: number }, id));
+        if (shown === id) await jumpPdf(point);
+      });
+      button.className = 'line-link';
+      button.setAttribute('aria-label', '在 PDF 中查看第 ' + number + ' 行');
+      const gutter = element('div', undefined, 'line-gutter');
+      gutter.append(button);
+      const word = wordAt(line, number);
+      if (word) row.classList.add('word-selected');
+      row.append(gutter, texCode(line, word));
+      content.append(row);
+    }
+    gutterButtons.clear();
+    $('source-code').replaceChildren(content);
   }
-  $('source-code').replaceChildren(content);
+  sourceSelection = null;
+  sourceFocus = next;
+  updateSelectionButtons();
   if (reveal) showSourcePane();
   dockReview();
   updateGutters();
-  if (target) sourceLine(target.selection?.from ?? target.from)?.scrollIntoView({ block: 'center' });
+  if (next) sourceLine(next.selection?.from ?? next.from)?.scrollIntoView({ block: 'center' });
 }
 
 function beginNote(target, body = '') {
@@ -544,15 +655,18 @@ function beginNote(target, body = '') {
     $('note-body').focus();
     return;
   }
+  if (drawingTool || eraseSweep) setPen(false);
   const submissionId = Array.from(crypto.getRandomValues(new Uint8Array(5)), (b) => b.toString(16).padStart(2, '0')).join('');
   draft = { build: shown, submissionId, ...target };
   $('target').textContent = target.source ? location(target.source) : '第 ' + target.pdf.page + ' 页' +
-    (target.pdf.quote ? '' : ' · 框选区域');
+    (target.pdf.ink ? ' · 画笔笔迹' : target.pdf.quote ? '' : ' · 框选区域');
+  $('note-body').placeholder = target.pdf?.ink ? '为笔迹添加说明（可选）…' : '写下批注…';
   if (target.source) {
     const lines = sourceLines.slice(target.source.from - 1, target.source.to);
     $('target').append(excerpt(target.source.quote || lines.join('\n'), true));
   } else if (target.pdf.quote) $('target').append(excerpt(target.pdf.quote));
   $('note-body').value = body;
+  updateFinishNote(body);
   $('draft-tex').hidden = draft.build !== shown || !hasBox(draft);
   $('draft-status').textContent = body ? '草稿已保存' : '';
   $('note-form').hidden = false;
@@ -571,8 +685,13 @@ function discardDraft() {
   redrawMarks();
 }
 
+function updateFinishNote(body) {
+  $('finish-note').textContent = draft?.pdf?.ink && !body.trim() ? '保存笔迹' : '完成';
+}
+
 function rememberDraft() {
   const body = $('note-body').value;
+  updateFinishNote(body);
   if (body.trim()) localStorage.setItem(draftKey, JSON.stringify({ target: draft, body }));
   else localStorage.removeItem(draftKey);
   $('draft-status').textContent = body.trim() ? '草稿已保存' : '';
@@ -589,15 +708,18 @@ async function restoreDraft() {
   if (target.build !== shown) {
     try { await api(route('files', {}, target.build)); } catch { return; }
   } else if (target.source?.file && sourceFile !== target.source.file) await showSource(target.source);
+  if (target.pdf && target.build === shown) await ensurePdfPage();
   beginNote(target, body);
 }
 
-async function finishDraft() {
+async function finishDraft(explicitSave = false) {
   if (!draft) return true;
   if (savingDraft) return savingDraft;
   const input = $('note-body');
   const body = input.value.trim();
-  if (!body) {
+  const saveMark = !body && Boolean(draft.pdf?.ink) && explicitSave;
+  const previousChoice = choosingTool;
+  if (!body && !saveMark) {
     discardDraft();
     setReview(false);
     return true;
@@ -613,6 +735,14 @@ async function finishDraft() {
       reviewWindow.keepPosition();
       discardDraft();
       await loadNotes();
+      if (saveMark && previousChoice === choosingTool) {
+        setReview(false);
+        if (shown === saved.build && shown === latest) {
+          setPen(saved.pdf.inkTool || 'pencil');
+          $('pen-note').focus({ preventScroll: true });
+        }
+        return true;
+      }
       const card = $('threads').querySelector('.note.active');
       if (card?.dataset.id === saved.id && !$('review').hidden) {
         const content = $('review-content');
@@ -645,6 +775,7 @@ function setBox(active) {
     $('note-body').focus();
     return;
   }
+  if (active) setPen(false);
   $('box-note').setAttribute('aria-pressed', active);
   container.classList.toggle('boxing', active);
   $('box-hint').hidden = !active;
@@ -652,9 +783,181 @@ function setBox(active) {
     window.getSelection().removeAllRanges();
     $('selection-tools').hidden = true;
   } else {
+    const pointer = drag?.id;
     drag = null;
+    if (pointer !== undefined && container.hasPointerCapture(pointer)) container.releasePointerCapture(pointer);
     $('box-draft').hidden = true;
   }
+}
+
+function endStroke() {
+  if (!stroke) return;
+  const { id, layer, frame } = stroke;
+  stroke = null;
+  cancelAnimationFrame(frame);
+  layer.remove();
+  if (container.hasPointerCapture(id)) container.releasePointerCapture(id);
+}
+
+function endPenPath() {
+  if (!penPath) return;
+  const { id, layer } = penPath;
+  penPath = null;
+  layer.remove();
+  if (id !== null && container.hasPointerCapture(id)) container.releasePointerCapture(id);
+}
+
+function cancelInkGesture() {
+  endStroke();
+  penPath?.session.cancel();
+  endPenPath();
+  eraseSweep?.cancel();
+}
+
+const drawingHints = {
+  pencil: '在 PDF 页面上画一笔，抬笔后添加说明 · Esc 取消',
+  pen: '点击添加节点，拖动设置曲线 · Enter / 双击完成 · Esc 取消',
+  eraser: '扫过要删除的铅笔批注，抬笔后确认 · Esc 取消',
+};
+
+function setPen(tool) {
+  choosingTool++;
+  cancelInkGesture();
+  drawingTool = tool || null;
+  drawingMenu.setActive(drawingTool);
+  container.classList.toggle('inking', Boolean(drawingTool));
+  container.classList.toggle('ink-erasing', drawingTool === 'eraser');
+  $('pen-hint').hidden = !drawingTool;
+  if (drawingTool) {
+    $('pen-hint').textContent = drawingHints[drawingTool];
+    setBox(false);
+    window.getSelection().removeAllRanges();
+    $('selection-tools').hidden = true;
+  }
+}
+
+async function chooseDrawingTool(tool) {
+  const build = shown;
+  if (!build || build !== latest) return;
+  if (draft) {
+    notify('请先保存或取消当前批注。');
+    $('note-body').focus();
+    return;
+  }
+  const request = ++choosingTool;
+  if (await ensurePdfPage() && request === choosingTool && shown === build && latest === build && !draft) setPen(tool);
+}
+
+function inkSurface(page) {
+  return { page, number: Number(page.dataset.pageNumber), build: shown };
+}
+
+function currentInkSurface({ page, number, build, layer }) {
+  const view = viewer.getPageView(number - 1);
+  return !container.hidden && page.isConnected && (!layer || layer.isConnected) &&
+    build === shown && build === latest && view?.pdfPage && view.div === page;
+}
+
+function inkPreview(page) {
+  const layer = inkLayer(geometry(page), 'drawing-ink');
+  const path = svg('path');
+  path.classList.add('pdf-ink', 'current');
+  layer.setAttribute('aria-hidden', 'true');
+  layer.append(path);
+  page.append(layer);
+  return { ...inkSurface(page), layer, path };
+}
+
+function inkPoint(event, page, geom = geometry(page)) {
+  return offsetToPoint(page, ...clampToPage(geom.frame, event.clientX, event.clientY), geom);
+}
+
+function roundInkPoint([x, y], { native }) {
+  return [Math.max(0, Math.min(native.width, Math.round(x * 10) / 10)),
+    Math.max(0, Math.min(native.height, Math.round(y * 10) / 10))];
+}
+
+function boundedInk(points, geom) {
+  const size = Math.min(points.length, MAX_INK_POINTS);
+  return Array.from({ length: size }, (_, index) =>
+    roundInkPoint(points[Math.round(index * (points.length - 1) / Math.max(1, size - 1))], geom));
+}
+
+function finishInk(surface, points, tool) {
+  const pdf = currentInkSurface(surface) && !draft && inkAnchor(surface.number, points, tool);
+  if (tool === 'pen') endPenPath();
+  else endStroke();
+  if (!pdf) return;
+  setPen(false);
+  beginNote({ pdf });
+}
+
+function sampleStroke(event, final = false) {
+  const current = stroke;
+  if (!currentInkSurface(current)) return endStroke();
+  const geom = geometry(current.page);
+  for (const sample of [...(event.getCoalescedEvents?.() || []), event]) {
+    const next = roundInkPoint(inkPoint(sample, current.page, geom), geom);
+    const last = current.ink.at(-1);
+    if (last && Math.hypot(next[0] - last[0], next[1] - last[1]) <= (final ? 0 : .45)) continue;
+    if (current.ink.length >= MAX_INK_POINTS) current.ink = current.ink.filter((_, index) => index % 2 === 0);
+    current.ink.push(next);
+  }
+  if (!current.frame) current.frame = requestAnimationFrame(() => {
+    current.frame = 0;
+    paintInk(current.path, current.ink, geom);
+  });
+}
+
+function startPenPath(page) {
+  const current = { ...inkPreview(page), id: null };
+  current.session = makePenSession({
+    preview(points) {
+      if (penPath !== current || !currentInkSurface(current)) return;
+      const geom = geometry(page);
+      paintInk(current.path, boundedInk(points, geom), geom);
+    },
+    commit(points) {
+      if (penPath !== current) return;
+      if (!currentInkSurface(current)) return endPenPath();
+      finishInk(current, boundedInk(points, geometry(page)), 'pen');
+    },
+    cancel: endPenPath,
+  });
+  return current;
+}
+
+async function commitErase(sweep, ids) {
+  const valid = () => currentInkSurface(sweep) && sweep.tag === notesTag &&
+    ids.every((id) => sweep.paths.get(id)?.isConnected);
+  if (!valid()) return;
+  const threads = ids.filter((id) => hasInkThreadContent(notesById.get(id))).length;
+  if (threads && !window.confirm(`删除 ${ids.length} 条铅笔笔迹？其中 ${threads} 条带说明或回复，也将一并删除。`)) return;
+  if (!valid()) return;
+  try {
+    await api('review/erase', { build: sweep.build, page: sweep.number, ids, tag: sweep.tag, confirmThreads: threads > 0 });
+    await loadNotes();
+  } catch (error) {
+    report(error);
+  }
+}
+
+function startErase(event, page) {
+  const sweep = { ...inkSurface(page), tag: notesTag, paths: new Map() };
+  const targets = [];
+  for (const path of page.querySelectorAll('.saved-ink .ink-link')) {
+    const id = path.dataset.noteId;
+    const note = notesById.get(id);
+    if (note?.build !== sweep.build || note.pdf?.page !== sweep.number || !isPencilInk(note.pdf)) continue;
+    sweep.paths.set(id, path);
+    targets.push({ id, path });
+  }
+  container.classList.add('ink-erasing');
+  eraseSweep = sweep;
+  sweep.cancel = beginInkEraser(event, container, targets, (ids) => void commitErase(sweep, ids), () => {
+    eraseSweep = null;
+    container.classList.toggle('ink-erasing', drawingTool === 'eraser');
+  });
 }
 
 function rectangle(x, y, otherX, otherY) {
@@ -671,8 +974,32 @@ function clampToPage(frame, x, y) {
 
 container.addEventListener('pointerdown', (event) => {
   const page = pageFor(event.target);
-  if (!page || !viewer.getPageView(Number(page.dataset.pageNumber) - 1)?.pdfPage ||
-      !container.classList.contains('boxing') || event.button !== 0) return;
+  if (!page || !event.isPrimary || drag || stroke || eraseSweep || penPath?.id != null ||
+      !currentInkSurface(inkSurface(page))) return;
+  const hardwareEraser = isPenEraser(event);
+  if (hardwareEraser || drawingTool === 'eraser' && event.button === 0) {
+    if (!draft && !container.classList.contains('boxing')) {
+      cancelInkGesture();
+      startErase(event, page);
+    }
+    return;
+  }
+  if (event.button !== 0 || draft) return;
+  if (drawingTool === 'pencil' || drawingTool === 'pen') {
+    event.preventDefault();
+    container.setPointerCapture(event.pointerId);
+    if (drawingTool === 'pencil') {
+      stroke = { ...inkPreview(page), id: event.pointerId, ink: [], frame: 0 };
+      sampleStroke(event);
+    } else {
+      if (penPath && (penPath.page !== page || !currentInkSurface(penPath))) cancelInkGesture();
+      penPath ??= startPenPath(page);
+      penPath.id = event.pointerId;
+      penPath.session.down(inkPoint(event, page));
+    }
+    return;
+  }
+  if (!container.classList.contains('boxing')) return;
   event.preventDefault();
   window.getSelection().removeAllRanges();
   const frame = page.getBoundingClientRect();
@@ -682,6 +1009,14 @@ container.addEventListener('pointerdown', (event) => {
 });
 
 container.addEventListener('pointermove', (event) => {
+  if (stroke?.id === event.pointerId) return sampleStroke(event);
+  if (penPath?.id === event.pointerId) {
+    if (!currentInkSurface(penPath)) return cancelInkGesture();
+    return penPath.session.move(inkPoint(event, penPath.page));
+  }
+  if (penPath && !event.buttons && pageFor(event.target) === penPath.page && currentInkSurface(penPath)) {
+    penPath.session.move(inkPoint(event, penPath.page));
+  }
   if (!drag || drag.id !== event.pointerId) return;
   const frame = drag.page.getBoundingClientRect();
   const [cx, cy] = clampToPage(frame, event.clientX, event.clientY);
@@ -692,6 +1027,17 @@ container.addEventListener('pointermove', (event) => {
 });
 
 container.addEventListener('pointerup', (event) => {
+  if (stroke?.id === event.pointerId) {
+    sampleStroke(event, true);
+    if (stroke) finishInk(stroke, stroke.ink, 'pencil');
+    return;
+  }
+  if (penPath?.id === event.pointerId) {
+    if (!currentInkSurface(penPath)) return cancelInkGesture();
+    penPath.id = null;
+    if (container.hasPointerCapture(event.pointerId)) container.releasePointerCapture(event.pointerId);
+    return penPath.session.up(inkPoint(event, penPath.page));
+  }
   if (!drag || drag.id !== event.pointerId) return;
   const { page, x, y } = drag;
   if (container.hasPointerCapture(event.pointerId)) container.releasePointerCapture(event.pointerId);
@@ -707,16 +1053,30 @@ container.addEventListener('pointerup', (event) => {
   beginNote({ pdf: selectionPoint(page, [rectToPage(page, rect)]) });
 });
 
-container.addEventListener('pointercancel', () => setBox(false));
-container.addEventListener('lostpointercapture', () => {
-  if (!drag) return;
+container.addEventListener('pointercancel', (event) => {
+  if (stroke?.id === event.pointerId || penPath?.id === event.pointerId) cancelInkGesture();
+  if (drag?.id === event.pointerId) setBox(false);
+});
+container.addEventListener('lostpointercapture', (event) => {
+  if (stroke?.id === event.pointerId || penPath?.id === event.pointerId) cancelInkGesture();
+  if (drag?.id !== event.pointerId) return;
   drag = null;
   $('box-draft').hidden = true;
 });
+window.addEventListener('blur', cancelInkGesture);
 
 async function jumpToTeX(event) {
+  if (event.type === 'dblclick' && drawingTool === 'pen' && penPath && penPath.id === null) {
+    const frame = penPath.page.getBoundingClientRect();
+    if (event.clientX >= frame.left && event.clientX <= frame.right && event.clientY >= frame.top && event.clientY <= frame.bottom) {
+      event.preventDefault();
+      event.stopPropagation();
+      penPath.session.finish();
+    }
+    return;
+  }
   const page = pageFor(event.target);
-  if (!page || !shown || container.classList.contains('boxing') ||
+  if (!page || !shown || drag || stroke || eraseSweep || container.matches('.boxing, .inking') || event.target.closest('.ink-link') ||
       !viewer.getPageView(Number(page.dataset.pageNumber) - 1)?.pdfPage) return;
   const modifier = event.ctrlKey || event.metaKey;
   if (event.type === 'click' ? !modifier || event.detail > 1 : modifier || event.target.closest('.annotationLayer')) return;
@@ -739,6 +1099,16 @@ async function showSourceAtPdf({ page, x, y, quote }) {
 }
 container.addEventListener('click', jumpToTeX, true);
 container.addEventListener('dblclick', jumpToTeX, true);
+container.addEventListener('click', (event) => {
+  if (drawingTool || eraseSweep) return;
+  const id = event.target.closest('.ink-link')?.dataset.noteId;
+  if (!id) return;
+  activeNote = id;
+  mark = markOwner = null;
+  reviewFilter = 'all';
+  setReview(true);
+  $('threads').querySelector('.note.active')?.scrollIntoView({ block: 'nearest' });
+});
 
 function parent(node) {
   return node?.nodeType === Node.ELEMENT_NODE ? node : node?.parentElement;
@@ -767,8 +1137,9 @@ document.addEventListener('selectionchange', () => {
   const lastPage = pageFor(end);
   if (firstPage && lastPage) {
     if (firstPage !== lastPage || !viewer.getPageView(Number(firstPage.dataset.pageNumber) - 1)?.pdfPage) return;
+    const geom = geometry(firstPage);
     const rects = [...range.getClientRects()].filter((rect) => rect.width > 1 && rect.height > 1)
-      .slice(0, 150).map((rect) => rectToPage(firstPage, rect));
+      .slice(0, 150).map((rect) => rectToPage(firstPage, rect, geom));
     const quote = selection.toString().trim();
     if (!rects.length || !quote) return;
     textTarget = selectionPoint(firstPage, rects, quote);
@@ -801,39 +1172,40 @@ async function openNote(note, mode) {
   const locateSource = mode === 'source' && note.current;
   if (locateSource) reviewWindow.keepPosition();
   activeNote = note.id;
-  mark = null;
+  mark = markOwner = null;
   renderNotes();
   if (mode === 'original') {
     historicalPinned = true;
     await showBuild(note.build);
-    if (note.pdf?.rects.length || !note.source) return jumpPdf(note.pdf);
+    if (note.pdf?.rects.length || !note.source) return jumpPdf(note.pdf, note.id);
     if (!note.pdf) return showSource(note.source);
-    return jumpSource(note.source, note.pdf);
+    return jumpSource(note.source, note.pdf, note.id);
   } else {
     historicalPinned = false;
     await showBuild(latest);
     if (locateSource) return showSource(locateSource);
     const original = shown === note.build ? note.pdf : null;
-    if (original?.rects.length) return jumpPdf(original);
+    if (original?.rects.length) return jumpPdf(original, note.id);
     if (hasBox(note)) {
       const revision = shown;
       const moved = await relocatedBox(note);
       if (shown !== revision || activeNote !== note.id) return;
-      if (moved) return jumpPdf(moved);
+      if (moved) return jumpPdf(moved, note.id);
       historicalPinned = true;
       await showBuild(note.build);
-      return jumpPdf(note.pdf);
+      return jumpPdf(note.pdf, note.id);
     }
-    if (note.current) return jumpSource(note.current, original);
-    if (original) return jumpPdf(original);
+    if (note.current) return jumpSource(note.current, original, note.id);
+    if (original) return jumpPdf(original, note.id);
     notify('新版位置待确认，可查看原选区。');
   }
 }
 
+const reviewCards = new Map();
+
 function renderNotes() {
   const panel = $('threads');
-  const expanded = new Set([...panel.querySelectorAll('.note:has(details[open])')].map((card) => card.dataset.id));
-  const relevant = visibleNotes();
+  const relevant = $('review').hidden ? [] : visibleNotes();
   const open = notes.filter((note) => note.status === 'open').length;
   $('review-badge').hidden = !open;
   $('review-badge').textContent = open;
@@ -851,17 +1223,34 @@ function renderNotes() {
     tab.querySelector('.tab-count').textContent = countsByFilter[key];
   }
 
-  panel.replaceChildren(...relevant.map((note) => createReviewCard(note, {
-    active: note.id === activeNote, latest, expanded: expanded.has(note.id), open: openNote, threadDrafts, report,
-    submit: async (payload) => { await api('thread', payload); await loadNotes(); },
-  })));
+  const keep = new Set();
+  for (const [index, note] of relevant.entries()) {
+    let entry = reviewCards.get(note.id);
+    if (entry?.note !== note || entry.latest !== latest) {
+      const card = createReviewCard(note, {
+        latest, expanded: entry?.card.querySelector('details[open]'), open: openNote, threadDrafts, report,
+        remove: (target) => {
+          deletingNote = target.id;
+          $('delete-dialog').showModal();
+        },
+        submit: async (payload) => { await api('thread', payload); await loadNotes(); },
+      });
+      entry = { card, latest, note };
+      reviewCards.set(note.id, entry);
+    }
+    entry.card.classList.toggle('active', note.id === activeNote);
+    keep.add(entry.card);
+    if (panel.children[index] !== entry.card) panel.insertBefore(entry.card, panel.children[index] || null);
+  }
+  for (const card of [...panel.children]) if (!keep.has(card)) card.remove();
+  for (const id of reviewCards.keys()) if (!notesById.has(id)) reviewCards.delete(id);
 
   const empty = $('review-empty');
   const showEmpty = !draft && !relevant.length;
   empty.hidden = !showEmpty;
   if (showEmpty) {
     empty.textContent = !notes.length
-      ? '选中 PDF 或 TeX 文本，或使用「框选」即可添加批注。'
+      ? '直接选中文字、框选区域，或用画笔在论文上批注。'
       : '当前没有待处理的批注。';
   }
 
@@ -871,11 +1260,28 @@ function renderNotes() {
 }
 
 async function loadNotes() {
-  const result = await api('review');
-  const fingerprint = JSON.stringify([latest, result]);
-  if (fingerprint === notesFingerprint) return;
-  notesFingerprint = fingerprint;
-  notes = result;
+  const request = ++notesRequest;
+  const response = await fetch('/api/review', { cache: 'no-store', headers: notesTag ? { 'If-None-Match': notesTag } : {} });
+  if (response.status === 304) return;
+  if (!response.ok) throw new Error((await response.json()).error || response.statusText);
+  const result = await response.json();
+  if (request !== notesRequest) return;
+  notesTag = response.headers.get('ETag') || '';
+  notes = result.map((note) => {
+    const previous = notesById.get(note.id);
+    return previous && JSON.stringify(previous) === JSON.stringify(note) ? previous : note;
+  });
+  notesById = new Map(notes.map((note) => [note.id, note]));
+  for (const id of threadDrafts.keys()) if (!notesById.has(id)) threadDrafts.delete(id);
+  if (!notesById.has(activeNote)) activeNote = null;
+  if (markOwner && !notesById.has(markOwner)) mark = markOwner = null;
+  notesByPage = new Map();
+  for (const note of notes) {
+    if (!note.pdf || note.status !== 'open' && !note.pdf.ink) continue;
+    const key = note.build + ':' + note.pdf.page;
+    if (!notesByPage.has(key)) notesByPage.set(key, []);
+    notesByPage.get(key).push(note);
+  }
   renderNotes();
 }
 
@@ -918,21 +1324,6 @@ $('next').onclick = () => { if (viewer.currentPageNumber < viewer.pagesCount) vi
 $('page').onchange = () => {
   if (viewer.pagesCount) viewer.currentPageNumber = Math.max(1, Math.min(viewer.pagesCount, Number($('page').value) || 1));
 };
-function adjustZoom(increase) {
-  if (!shown) return;
-  if (increase) viewer.increaseScale();
-  else viewer.decreaseScale();
-  scale = viewer.currentScale;
-  updateZoomControl();
-}
-
-$('zoom-in').onclick = () => adjustZoom(true);
-$('zoom-out').onclick = () => adjustZoom(false);
-$('fit').onchange = () => {
-  scale = $('fit').value;
-  applyPdfZoom();
-  updateZoomControl();
-};
 $('pdf-fullscreen').disabled = !document.fullscreenEnabled;
 $('pdf-fullscreen').onclick = async () => {
   try {
@@ -970,9 +1361,11 @@ $('compact-pdf').onclick = () => {
   showPdfPane();
   if (reviewAnchor && !draft) setReview(false);
 };
-$('toggle-review').onclick = () => {
-  if ($('review').hidden || reviewAnchor && !draft) setReview(true);
-  else closeReview();
+$('toggle-review').onclick = async () => {
+  try {
+    if ($('review').hidden || reviewAnchor && !draft) setReview(true);
+    else await closeReview();
+  } catch (error) { report(error); }
 };
 $('close-review').onclick = closeReview;
 $('all-notes').onclick = () => setReview(true);
@@ -1029,7 +1422,30 @@ $('source-note').onclick = () => {
   const source = sourceFocus.selection ? { file: sourceFocus.file, ...sourceFocus.selection } : sourceFocus;
   beginNote({ source });
 };
-$('box-note').onclick = () => setBox(!container.classList.contains('boxing'));
+$('box-note').onclick = async () => {
+  try {
+    if (container.classList.contains('boxing')) setBox(false);
+    else if (await ensurePdfPage() && shown === latest) setBox(true);
+  } catch (error) { report(error); }
+};
+const drawingMenu = installDrawingMenu($('pen-note'), (tool) => chooseDrawingTool(tool).catch(report));
+container.style.setProperty('--tex-ink-eraser-cursor', inkEraserCursor);
+$('cancel-delete').onclick = () => $('delete-dialog').close();
+$('delete-form').onsubmit = async (event) => {
+  event.preventDefault();
+  const button = $('confirm-delete');
+  if (button.disabled) return;
+  const id = deletingNote;
+  button.disabled = $('cancel-delete').disabled = true;
+  try {
+    const response = await fetch('/api/review/' + encodeURIComponent(id), { method: 'DELETE' });
+    if (!response.ok) throw new Error((await response.json()).error || response.statusText);
+    $('delete-dialog').close();
+    await loadNotes();
+    if (!$('review').hidden && !document.activeElement.closest('.note')) $('review-handle').focus();
+  } catch (error) { report(error); }
+  finally { button.disabled = $('cancel-delete').disabled = false; }
+};
 $('draft-tex').onclick = () => {
   if (draft?.build !== shown || !hasBox(draft)) return;
   reviewWindow.keepPosition();
@@ -1042,7 +1458,7 @@ $('cancel-note').onclick = () => {
 };
 $('note-form').onsubmit = (event) => {
   event.preventDefault();
-  finishDraft();
+  finishDraft(true);
 };
 document.addEventListener('pointerdown', (event) => {
   if (!draft || !event.isPrimary || event.button !== 0 || $('review').contains(event.target)) return;
@@ -1052,6 +1468,13 @@ $('review').addEventListener('focusout', (event) => {
   if (draft && event.relatedTarget && !$('review').contains(event.relatedTarget)) finishDraft();
 });
 document.addEventListener('keydown', (event) => {
+  if (event.defaultPrevented || $('delete-dialog').open) return;
+  if (event.key === 'Enter' && penPath?.id === null && $('pen-note').getAttribute('aria-expanded') !== 'true' &&
+      !event.ctrlKey && !event.metaKey && !event.altKey && !event.target.closest?.('input, textarea, select, [contenteditable]')) {
+    event.preventDefault();
+    penPath.session.finish();
+    return;
+  }
   if (event.key !== 'Escape') return;
   if (reviewWindow.exitFullscreen()) {
     event.preventDefault();
@@ -1062,16 +1485,26 @@ document.addEventListener('keydown', (event) => {
     $('file-trigger').focus();
     return;
   }
-  setBox(false);
+  if (container.matches('.boxing, .inking, .ink-erasing')) {
+    event.preventDefault();
+    setBox(false);
+    setPen(false);
+    return;
+  }
   if (!$('selection-tools').hidden) window.getSelection().removeAllRanges();
   else if (!$('review').hidden && (draft || $('review').contains(event.target))) closeReview();
 });
 eventBus.on('pagerendered', ({ pageNumber }) => drawMarks(pageNumber));
 eventBus.on('textlayerrendered', ({ pageNumber }) => drawMarks(pageNumber));
 eventBus.on('pagechanging', ({ pageNumber }) => { $('page').value = pageNumber; });
+let marksFrame = 0;
 eventBus.on('scalechanging', () => {
   updateZoomControl();
-  requestAnimationFrame(redrawMarks);
+  cancelInkGesture();
+  if (!marksFrame) marksFrame = requestAnimationFrame(() => {
+    marksFrame = 0;
+    redrawMarks();
+  });
 });
 
 await refresh().catch(report);

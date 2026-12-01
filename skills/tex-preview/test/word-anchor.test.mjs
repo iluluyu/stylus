@@ -12,8 +12,8 @@ const selection = (from, to, startColumn, endColumn, quote) => ({ from, to, star
 test('a source selector uses one-based UTF-16 columns inside an expanded environment', async (t) => {
   const dir = await mkdtemp(join(tmpdir(), 'tex-preview-word-'));
   t.after(() => rm(dir, { recursive: true, force: true }));
-  const original = build(['\\begin{table}', '🙂 term', '\\end{table}']);
-  const review = createReview({ dir });
+  const original = build(['\\begin{table}', '🙂 term', '\\end{table}'], 'aabbccddee');
+  const review = createReview({ dir, stateRoot: dir, projectKey: 'word-anchor-fixture' });
   const note = await review.add(original, {
     build: original.id,
     body: 'Replace this term.',

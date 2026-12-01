@@ -36,12 +36,18 @@ your-project/
     ├── fig1-overview/     # Native design canvas (project/canvas.json)
     └── rev/               # Tool-managed review state (auto-gitignored)
         ├── index.json     # Active entries, launch flags & open annotation counts
-        ├── md/            # markdown-preview annotations
-        └── tex/           # tex-preview annotations & build snapshots
+        ├── history.git/   # Local review history, one branch per TeX or Markdown document
+        └── tex/           # PDF, SyncTeX and source cache for review navigation
+```
+
+**Multi-paper workspace**: pass multiple main files (and Markdown files or directories) to one command. The returned URL opens the first entry; click its title at the top left to switch papers in the same tab (other entries build or render on first open). Pass a directory for linked Markdown notes. Runs offline once dependencies and TeX packages are installed.
+
+```bash
+node skills/tex-preview/scripts/preview.mjs paper-a/main.tex paper-b/main.tex notes/ --detach
 ```
 
 **Async review loop**:
-1. Annotate anytime in the browser; submitted notes persist immediately under `designs/rev/` and update `index.json`.
+1. Save a note in the browser; changes commit to the isolated bare repo `designs/rev/history.git` and update `index.json` (inspect with `git --git-dir=designs/rev/history.git log --all --oneline`).
 2. Later or in a new session, the Agent runs `--list` (or reads `designs/rev/index.json` and `designs/ROADMAP.md`) to locate pending reviews and linked canvases.
 3. The Agent pulls `--annotations --brief --status open`, applies edits across docs and canvases, verifies once, replies via `--reply`, and updates `designs/ROADMAP.md`.
 
@@ -119,12 +125,12 @@ Each skill declares its own runtime requirements:
   npm exec --prefix skills/slides/agents/gen-pptx -- playwright install chromium
   npm run build --prefix skills/slides/agents/gen-pptx
   ```
-- **markdown-preview**: Requires Node.js 22.18+. After installing offline dependencies, start a live-reload preview or export a standalone HTML file:
+- **markdown-preview**: Requires Node.js 22.18+ and, for persistent annotations, Git. After installing offline dependencies, start a live-reload preview or export a standalone HTML file:
   ```bash
   npm ci --prefix skills/markdown-preview
   node skills/markdown-preview/scripts/preview.mjs skills/markdown-preview/examples/research-report.md --detach
   ```
-- **tex-preview**: Requires Node.js 22.18+, `latexmk`, `synctex`, and the project's TeX engine. Install dependencies and launch a local PDF/TeX review:
+- **tex-preview**: Requires Node.js 22.18+, Git, `latexmk`, `synctex`, and the project's TeX engine. Install dependencies and launch a local PDF/TeX review:
   ```bash
   npm ci --prefix skills/tex-preview
   node skills/tex-preview/scripts/preview.mjs skills/tex-preview/examples/paper/main.tex --detach

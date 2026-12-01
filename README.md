@@ -36,12 +36,18 @@ your-project/
     ├── fig1-overview/     # design 原生画布（project/canvas.json）
     └── rev/               # 工具自动维护的审阅状态（自动 .gitignore）
         ├── index.json     # 活跃入口、启动参数与未处理批注数
-        ├── md/            # markdown-preview 批注
-        └── tex/           # tex-preview 批注与编译快照
+        ├── history.git/   # 本地 Git 批注历史，TeX 与 Markdown 每篇一个分支
+        └── tex/           # PDF、SyncTeX 与批注定位所需的编译缓存
+```
+
+**多论文联合审阅**：将多篇主文件（及 Markdown 文件或目录）传给同一个预览命令。返回的网址直接打开第一篇，点击左上角标题即可在同一标签页切换（其余篇目在首次选中时编译或渲染）；相互引用的 Markdown 笔记请直接传入目录。安装好依赖与 TeX 宏包后可全程离线运行。
+
+```bash
+node skills/tex-preview/scripts/preview.mjs paper-a/main.tex paper-b/main.tex notes/ --detach
 ```
 
 **异步审阅流程**：
-1. 浏览器中随时批注，提交后立即落盘到 `designs/rev/` 并更新 `index.json`。
+1. 浏览器保存批注后，变更写入独立的裸仓库 `designs/rev/history.git` 并更新 `index.json`（可通过 `git --git-dir=designs/rev/history.git log --all --oneline` 查看历史）。
 2. 隔段时间或新开会话后，Agent 通过 `--list`（或读取 `designs/rev/index.json` 与 `designs/ROADMAP.md`）直接定位待处理批注与关联画布。
 3. Agent 用 `--annotations --brief --status open` 拉取待办，集中修改文档与画布，统一验证后 `--reply` 并更新 `designs/ROADMAP.md`。
 
@@ -119,12 +125,12 @@ npx degit iluluyu/stylus/skills/math-writing ~/.agents/skills/math-writing
   npm exec --prefix skills/slides/agents/gen-pptx -- playwright install chromium
   npm run build --prefix skills/slides/agents/gen-pptx
   ```
-- **markdown-preview**：需要 Node.js 22.18+。安装离线依赖后可直接由智能体后台拉起实时预览或导出单文件 HTML：
+- **markdown-preview**：需要 Node.js 22.18+；持久批注还需要 Git。安装离线依赖后可直接由智能体后台拉起实时预览或导出单文件 HTML：
   ```bash
   npm ci --prefix skills/markdown-preview
   node skills/markdown-preview/scripts/preview.mjs skills/markdown-preview/examples/research-report.md --detach
   ```
-- **tex-preview**：需要 Node.js 22.18+、`latexmk`、`synctex` 及项目所需的 TeX 引擎。安装依赖后可启动本地 PDF/TeX 审阅：
+- **tex-preview**：需要 Node.js 22.18+、Git、`latexmk`、`synctex` 及项目所需的 TeX 引擎。安装依赖后可启动本地 PDF/TeX 审阅：
   ```bash
   npm ci --prefix skills/tex-preview
   node skills/tex-preview/scripts/preview.mjs skills/tex-preview/examples/paper/main.tex --detach

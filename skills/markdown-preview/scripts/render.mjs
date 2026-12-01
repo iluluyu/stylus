@@ -306,6 +306,7 @@ export function renderMarkdown(source, options = {}) {
   const { meta, body, lineOffset } = extractFrontmatter(source);
   const toc = [];
   const blocks = [];
+  const blockSources = [];
   let excerpt = "";
   const anchorAttrs = (token) => token.meta?.previewBlock != null ? ` data-review-block="${token.meta.previewBlock}"` : "";
   const seenSlugs = new Map();
@@ -373,12 +374,18 @@ export function renderMarkdown(source, options = {}) {
       }
       if (!excerpt && token.type === "paragraph_open") excerpt = [...plain(inline).replace(/\s+/g, " ")].slice(0, 160).join("");
       if (!options.annotate || !token.map || token.hidden) continue;
+      // Markdown inside <details> is tokenized separately. Wrapping its boundary
+      // tags in their own review divs would force the browser to close it early.
+      if (token.type === "html_block" && /^\s*<\/?details(?=[\s/>])/i.test(token.content)) continue;
       const standard = ["heading_open", "paragraph_open", "list_item_open", "table_open"].includes(token.type);
       if (!standard && !["fence", "code_block", "math_block", "html_block"].includes(token.type)) continue;
       const [start, end] = token.map;
       const id = blocks.length;
+      const snippet = sourceLines.slice(start, end).join("\n");
       blocks.push({ id, start: start + lineOffset + 1, end: end + lineOffset, heading, section, kind: token.type,
-        fingerprint: digest(sourceLines.slice(start, end).join("\n")) });
+        fingerprint: digest(snippet) });
+      // Keep this separate from browser anchor metadata; it is for Agent handoff.
+      blockSources.push(snippet.length > 1600 ? snippet.slice(0, 1599) + "…" : snippet);
       if (standard) token.attrSet("data-review-block", String(id));
       else token.meta = { ...token.meta, previewBlock: id };
     }
@@ -450,7 +457,7 @@ export function renderMarkdown(source, options = {}) {
     hasChart,
     excerpt,
     blocks,
-    ...(options.annotate && { revision: digest(source) }),
+    ...(options.annotate && { revision: digest(source), blockSources }),
   };
 }
 

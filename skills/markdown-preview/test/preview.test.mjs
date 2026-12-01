@@ -45,6 +45,23 @@ test("protects math underscores, renders KaTeX, preserves currency and code bloc
   assert.equal(res.toc[0].level, 1);
 });
 
+test("live review preserves native details around annotated Markdown", () => {
+  const source = [
+    "<details>",
+    "<summary>展开手算</summary>",
+    "",
+    "答案是 $a_t$。",
+    "",
+    "</details>",
+    "",
+    "<aside>仍然可以批注。</aside>",
+  ].join("\n");
+  const { html, blocks } = renderMarkdown(source, { annotate: true });
+  assert.match(html, /^<details>\s*<summary>展开手算<\/summary>\s*<p data-review-block="0">[^]*class="katex"[^]*<\/p>\s*<\/details>/);
+  assert.match(html, /<div data-review-block="1"><aside>/);
+  assert.deepEqual(blocks.map(({ start, kind }) => [start, kind]), [[4, "paragraph_open"], [8, "html_block"]]);
+});
+
 test("builds unique TOC slugs, booktabs tables, Mermaid blocks, and Chart configs", async () => {
   const source = await readFile(exampleMd, "utf8");
   const res = renderMarkdown(source);
@@ -97,7 +114,8 @@ test("exports 100% offline standalone HTML with inlined fonts, scripts, and loca
     assert.match(html, /data:image\/svg\+xml;base64,/);
     assert.match(html, /<script data-asset="mermaid">/);
     assert.match(html, /<script data-asset="chartjs">/);
-    assert.match(html, /corner-shape:\s*squircle/);
+    assert.match(html, /border-radius:\s*var\(--radius-panel\)/);
+    assert.match(html, /border-radius:\s*var\(--radius-control\)/);
     assert.match(html, /shortcuts-popover/);
     // Zero external stylesheet/script links
     assert.doesNotMatch(html, /<(?:script|link)\b[^>]+(?:src|href)=["']https?:\/\//i);
@@ -106,8 +124,10 @@ test("exports 100% offline standalone HTML with inlined fonts, scripts, and loca
   }
 });
 
-test("preview server serves rendered HTML, local assets, and blocks path traversal", async () => {
-  const server = await startPreviewServer(exampleMd, { port: 0 });
+test("preview server serves rendered HTML, local assets, and blocks path traversal", async (t) => {
+  const store = await mkdtemp(join(tmpdir(), "md-preview-store-"));
+  t.after(() => rm(store, { recursive: true, force: true }));
+  const server = await startPreviewServer(exampleMd, { port: 0, annotationsDir: store });
   try {
     const page = await fetch(server.url + "/");
     assert.equal(page.status, 200);
@@ -133,9 +153,11 @@ test("preview server serves rendered HTML, local assets, and blocks path travers
   }
 });
 
-test("--detach launches background preview server and returns reachable url + pid", async () => {
+test("--detach launches background preview server and returns reachable url + pid", async (t) => {
+  const store = await mkdtemp(join(tmpdir(), "md-detached-store-"));
+  t.after(() => rm(store, { recursive: true, force: true }));
   const cli = resolve(root, "scripts/preview.mjs");
-  const result = spawnSync(process.execPath, [cli, exampleMd, "--detach", "--port", "0"], { encoding: "utf8" });
+  const result = spawnSync(process.execPath, [cli, exampleMd, "--detach", "--port", "0", "--annotations-dir", store], { encoding: "utf8" });
   assert.equal(result.status, 0, result.stderr);
   const info = JSON.parse(result.stdout.trim());
   assert.match(info.url, /^http:\/\/127\.0\.0\.1:\d+$/);
@@ -310,7 +332,7 @@ test("live preview shares a render, invalidates on changes, and checks only the 
   assert.match(await get("?p=2"), /<title>Second<\/title>/);
 });
 
-test("project-local review lives under designs/rev/md, shares notes across roots, and stays private", async (t) => {
+test("project-local review uses designs/rev/history.git, shares notes across roots, and stays private", async (t) => {
   const temp = await mkdtemp(join(tmpdir(), "md-project-review-"));
   t.after(() => rm(temp, { recursive: true, force: true }));
   const repo = join(temp, "repo");
@@ -327,7 +349,7 @@ test("project-local review lives under designs/rev/md, shares notes across roots
 
   const server = await startPreviewServer(docs, { root: project });
   try {
-    assert.equal(server.annotationsDir, join(state, "md"));
+    assert.equal(server.annotationsDir, state);
     assert.equal((await fetch(server.url + "/_file/designs/rev/tex/sources.json")).status, 403);
     assert.equal((await fetch(server.url + "/_file/docs/review.md")).status, 200);
     assert.equal((await fetch(server.url + "/_file/docs/rev/user.md")).status, 200);
@@ -343,17 +365,18 @@ test("project-local review lives under designs/rev/md, shares notes across roots
     const created = await res.json();
     assert.match(created.id, /^[\da-f]{10}$/);
     assert.match(await readFile(join(state, ".gitignore"), "utf8"), /^\*$/m);
-    const dirs = await readdir(join(state, "md"));
-    assert.equal(dirs.length, 1);
-    assert.match(dirs[0], /^review-[\da-f]{8}$/);
+    const branches = spawnSync("git", ["--git-dir", join(state, "history.git"), "for-each-ref", "--format=%(refname)", "refs/heads"], { encoding: "utf8" });
+    assert.equal(branches.status, 0, branches.stderr);
+    assert.match(branches.stdout.trim(), /^refs\/heads\/md\/review-[\da-f]{8}$/);
+    await assert.rejects(readdir(join(state, "md")), { code: "ENOENT" });
   } finally {
     await server.close();
   }
 
-  // Opening the single file without --root resolves to the same designs/rev/md note.
+  // Opening the single file without --root resolves to the same history ref.
   const single = await startPreviewServer(join(docs, "review.md"));
   try {
-    assert.equal(single.annotationsDir, join(state, "md"));
+    assert.equal(single.annotationsDir, state);
     const notes = await (await fetch(single.url + "/_annotations?doc=review.md")).json();
     assert.equal(notes.length, 1);
     assert.equal(notes[0].doc, "review.md");
@@ -364,7 +387,15 @@ test("project-local review lives under designs/rev/md, shares notes across roots
 
   const relocated = join(temp, "relocated");
   await rename(repo, relocated);
-  assert.equal(annotationDirectory(join(relocated, "subproject")), server.annotationsDir.replace(repo, relocated));
+  const relocatedRoot = join(relocated, "subproject");
+  assert.equal(annotationDirectory(relocatedRoot), server.annotationsDir.replace(repo, relocated));
+  const moved = await startPreviewServer(join(relocatedRoot, "docs", "review.md"));
+  try {
+    const notes = await (await fetch(moved.url + "/_annotations?doc=review.md")).json();
+    assert.deepEqual(notes.map((note) => note.body), ["Shared note"]);
+  } finally {
+    await moved.close();
+  }
 });
 
 test("annotation API validates origin and revision; line anchors survive moved blocks and flag edits", async (t) => {
@@ -481,6 +512,8 @@ test("designs/rev/index.json tracks open counts and supports --list, --brief, an
       assert.equal(listBefore.entries.length, 1);
       assert.equal(listBefore.entries[0].kind, "md");
       assert.equal(listBefore.entries[0].entry, "notes/report.md");
+      assert.equal(listBefore.entries[0].stateDir, "history.git");
+      assert.equal(listBefore.entries[0].historyRef, `refs/heads/md/${listBefore.entries[0].key}`);
       assert.equal(listBefore.entries[0].openCount, 0);
 
       const pageHtml = await (await fetch(server.url + "/")).text();

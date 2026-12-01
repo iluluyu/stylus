@@ -10,9 +10,9 @@ import { reviewClient } from "./workspace.mjs";
 import { annotationConfig, createAnnotationStore, collectAnnotations, readReviewIndex } from "./annotation-store.mjs";
 
 const within = (dir, path) => path === dir || path.startsWith(dir.endsWith(sep) ? dir : dir + sep);
-const isDesignsRev = (relPath) => {
+const isPrivateReviewPath = (relPath) => {
   const parts = relPath.split(sep);
-  return parts.some((part, i) => part === "designs" && parts[i + 1] === "rev");
+  return parts.some((part, i) => part === "history.git" || (part === "designs" && parts[i + 1] === "rev"));
 };
 
 const MIME = {
@@ -33,7 +33,7 @@ const MIME = {
   ".pdf": "application/pdf",
 };
 
-const IGNORED_DIRS = new Set(["node_modules", ".git", "artifacts", "dist", "__pycache__"]);
+const IGNORED_DIRS = new Set(["node_modules", ".git", "history.git", "artifacts", "dist", "__pycache__"]);
 const IMAGE_EXT_RE = /\.(png|jpe?g|gif|webp|svg)$/i;
 
 async function collectFiles(dir, extRe, prioritizeReadme, scannedDirs, out = []) {
@@ -263,8 +263,8 @@ export async function exportStandaloneHtml(inputs, outPath, opts = {}) {
   return absOut;
 }
 
-function sendJson(res, status, body) {
-  res.writeHead(status, { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" });
+function sendJson(res, status, body, headers = {}) {
+  res.writeHead(status, { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store", ...headers });
   res.end(JSON.stringify(body));
 }
 
@@ -292,12 +292,7 @@ export async function startPreviewServer(inputs, opts = {}) {
   const canonicalRoot = await realpath(serveRoot);
   const storeConfig = annotationConfig(canonicalRoot, opts.annotationsDir);
   const annotationsDir = storeConfig.dir;
-  const store = createAnnotationStore(annotationsDir, {
-    baseDir: storeConfig.baseDir,
-    serveRoot: canonicalRoot,
-    gitignoreRoot: storeConfig.gitignoreRoot,
-    revDir: storeConfig.revDir,
-  });
+  const store = createAnnotationStore(annotationsDir, { ...storeConfig, serveRoot: canonicalRoot });
   const port = opts.port ?? 0;
   const clients = new Set();
   const dirWatchers = new Map();
@@ -375,9 +370,16 @@ export async function startPreviewServer(inputs, opts = {}) {
 
   const server = http.createServer(async (req, res) => {
     try {
+      const { port: localPort } = server.address();
+      if (req.headers.host !== `127.0.0.1:${localPort}` && req.headers.host !== `localhost:${localPort}`) {
+        return sendJson(res, 403, { error: "请使用本地预览地址。" });
+      }
       const url = new URL(req.url, "http://localhost");
       const pathname = decodeURIComponent(url.pathname);
 
+      if (opts.paperPicker && (pathname === "/api/papers" || pathname.startsWith("/open/"))) {
+        return await opts.paperPicker.route(req, res, "http://" + req.headers.host);
+      }
       if (pathname === "/favicon.ico") {
         res.writeHead(204).end();
         return;
@@ -390,6 +392,7 @@ export async function startPreviewServer(inputs, opts = {}) {
         const html = await buildHtmlDocument({ pages }, {
           standalone: false,
           liveReload: true,
+          paperPicker: opts.paperPicker,
           activeIndex,
         });
         res.writeHead(200, { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" });
@@ -398,23 +401,28 @@ export async function startPreviewServer(inputs, opts = {}) {
       }
 
       if (pathname === "/_annotations") {
-        const host = `127.0.0.1:${server.address().port}`;
-        if (req.headers.host !== host && req.headers.host !== `localhost:${server.address().port}`) {
-          return sendJson(res, 403, { error: "请使用本地预览地址。" });
-        }
         const doc = url.searchParams.get("doc");
         try {
           if (req.method === "GET") {
             if (!(await snapshot()).documents.has(doc)) return sendJson(res, 404, { error: "文档不在预览范围内。" });
-            return sendJson(res, 200, await store.list(doc));
+            const { tag, notes } = await store.snapshot(doc, req.headers["if-none-match"]);
+            if (!notes) {
+              res.writeHead(304, { ETag: tag, "Cache-Control": "no-store" }).end();
+              return;
+            }
+            return sendJson(res, 200, notes, { ETag: tag });
           }
-          if (req.method !== "POST") return sendJson(res, 405, { error: "不支持此方法。" });
+          if (req.method !== "POST" && req.method !== "DELETE") return sendJson(res, 405, { error: "不支持此方法。" });
           if (req.headers.origin !== `http://${req.headers.host}` || !/^application\/json(?:\s*;|$)/i.test(req.headers["content-type"] || "")) {
             return sendJson(res, 403, { error: "只允许预览页面提交批注。" });
           }
           const input = await readJson(req);
           const target = (await snapshot()).documents.get(doc);
           if (!target) return sendJson(res, 404, { error: "文档不在预览范围内。" });
+          if (req.method === "DELETE") {
+            await store.remove(doc, input.id, { eraserReplies: input.eraserReplies, eraserConfirmed: input.eraserConfirmed });
+            return sendJson(res, 200, { id: input.id });
+          }
           if (target.page.revision === input.revision) {
             // fs.watch can deliver its event after the POST. Verify only the
             // target source, without rendering or reading any other document.
@@ -446,8 +454,9 @@ export async function startPreviewServer(inputs, opts = {}) {
         return;
       }
 
-      if (pathname === "/_preview-assets/review-client.js") {
-        const script = await readFile(reviewClient);
+      if (pathname === "/_preview-assets/review-client.js" || pathname === "/_preview-assets/drawing-tools.js" ||
+          pathname === "/_preview-assets/ink-eraser.js") {
+        const script = await readFile(new URL(basename(pathname), reviewClient));
         res.writeHead(200, { "Content-Type": MIME[".js"], "Cache-Control": "no-store" });
         return res.end(script);
       }
@@ -492,9 +501,9 @@ export async function startPreviewServer(inputs, opts = {}) {
       const realCandidate = await realpath(candidate);
       const realStore = await realpath(annotationsDir).catch(() => annotationsDir);
       const realRev = await realpath(storeConfig.revDir).catch(() => storeConfig.revDir);
-      const inDesignsRev = [relative(serveRoot, candidate), relative(canonicalRoot, realCandidate)].some(isDesignsRev);
+      const inReviewPath = [relative(serveRoot, candidate), relative(canonicalRoot, realCandidate)].some(isPrivateReviewPath);
       if (!within(canonicalRoot, realCandidate) || within(annotationsDir, candidate) || within(realStore, realCandidate) ||
-          within(storeConfig.revDir, candidate) || within(realRev, realCandidate) || inDesignsRev) {
+          within(storeConfig.revDir, candidate) || within(realRev, realCandidate) || inReviewPath) {
         res.writeHead(403).end("Forbidden");
         return;
       }
@@ -597,43 +606,32 @@ function parseArgs(argv) {
 }
 
 async function spawnDetached(args) {
-  const { spawn } = await import("node:child_process");
-  const childArgs = [fileURLToPath(import.meta.url), ...args.files.map((f) => resolve(f)), "--port", String(args.port)];
+  const { fork } = await import("node:child_process");
+  const childArgs = [...args.files.map((f) => resolve(f)), "--port", String(args.port)];
   if (args.root) childArgs.push("--root", resolve(args.root));
   if (args.annotationsDir) childArgs.push("--annotations-dir", resolve(args.annotationsDir));
   if (args.out) childArgs.push("--out", resolve(args.out), "--serve");
 
-  const child = spawn(process.execPath, childArgs, {
-    detached: true,
-    stdio: ["ignore", "pipe", "pipe"],
+  // Large notebooks can take longer than ten seconds to render. Use a readiness
+  // message, not a stdout timeout that can leave an unreported server running.
+  const child = fork(fileURLToPath(import.meta.url), childArgs, {
+    detached: true, stdio: ["ignore", "ignore", "ignore", "ipc"],
   });
-
-  const info = await new Promise((resolveReady, rejectReady) => {
-    let buf = "";
-    let errBuf = "";
-    const timer = setTimeout(() => rejectReady(new Error(`Timed out waiting for preview server: ${errBuf}`)), 10000);
-    child.stdout.on("data", (chunk) => {
-      buf += chunk.toString("utf8");
-      const line = buf.split("\n").find((l) => l.trim().startsWith("{"));
-      if (line) {
-        clearTimeout(timer);
-        resolveReady(JSON.parse(line));
-      }
-    });
-    child.stderr.on("data", (chunk) => { errBuf += chunk.toString("utf8"); });
-    child.once("exit", (code) => {
-      clearTimeout(timer);
-      rejectReady(new Error(`Preview server exited early (${code}): ${errBuf}`));
-    });
+  const info = await new Promise((done, fail) => {
+    child.once("error", fail);
+    child.once("exit", (code) => fail(new Error(`Preview server exited early (${code}).`)));
+    child.once("message", done);
   });
-
-  child.stdout.destroy();
-  child.stderr.destroy();
+  if (child.connected) child.disconnect();
   child.unref();
+  if (info.error) {
+    child.kill();
+    throw new Error(info.error);
+  }
   return info;
 }
 
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+async function main() {
   let args;
   try {
     args = parseArgs(process.argv.slice(2));
@@ -665,12 +663,7 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
     const canonicalRoot = await realpath(serveRoot);
     const storeConfig = annotationConfig(canonicalRoot, args.annotationsDir);
     const dir = storeConfig.dir;
-    const store = createAnnotationStore(dir, {
-      baseDir: storeConfig.baseDir,
-      serveRoot: canonicalRoot,
-      gitignoreRoot: storeConfig.gitignoreRoot,
-      revDir: storeConfig.revDir,
-    });
+    const store = createAnnotationStore(dir, { ...storeConfig, serveRoot: canonicalRoot });
     const annotations = await collectAnnotations(pages, store, args.reply ? undefined : {
       since: args.since,
       status: args.status,
@@ -702,6 +695,14 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
 
   if (!args.out || args.serve) {
     const server = await startPreviewServer(args.files, { port: args.port, root: args.root, annotationsDir: args.annotationsDir });
-    console.log(JSON.stringify({ url: server.url, pid: process.pid, files: server.files, root: server.root, annotationsDir: server.annotationsDir }));
+    const info = { url: server.url, pid: process.pid, files: server.files, root: server.root, annotationsDir: server.annotationsDir };
+    if (process.send) process.send(info);
+    else console.log(JSON.stringify(info));
   }
 }
+
+if (import.meta.main) main().catch((err) => {
+  if (process.send) process.send({ error: err.message });
+  else console.error('markdown-preview:', err.message);
+  process.exitCode = 1;
+});

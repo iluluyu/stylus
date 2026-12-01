@@ -60,6 +60,10 @@ function buildTocLinksHtml(toc) {
     .join("\n          ");
 }
 
+function islandIcon(path) {
+  return `<svg class="island-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${path}"/></svg>`;
+}
+
 function buildSidebar(toc, docs) {
   if (!docs && !toc.length) return "";
   return `<aside class="toc-sidebar" id="toc-sidebar" aria-label="文档导航">
@@ -79,18 +83,24 @@ function buildSidebar(toc, docs) {
 
 const PAGE_CSS = `
 :root {
-  --bg-desk: #f5f6f8;
+  --bg-desk: #f5f5f2;
   --bg-paper: #ffffff;
-  --bg-subtle: #f8fafc;
-  --text-main: #181c23;
-  --text-muted: #4b5563;
-  --text-faint: #6b7280;
-  --border-light: #e2e6ec;
-  --border-rule: #181c23;
-  --accent: #2563eb;
-  --accent-soft: #eff6ff;
+  --bg-subtle: #f1f2ee;
+  --text-main: #262824;
+  --text-muted: #525650;
+  --text-faint: #696e68;
+  --border-light: #dddfd8;
+  --border-rule: #31352f;
+  --accent: #315d8d;
+  --accent-soft: #eaf0f5;
+  --radius-panel: 11px;
+  --radius-control: 6px;
+  --shadow-float: 0 1px 3px #2428200a, 0 4px 14px #2428200a;
   --toc-width: 214px;
   --paper-width: 800px;
+  --island-edge: 12px;
+  --island-top: 10px;
+  --chrome-clearance: 54px;
   --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", "Noto Sans", Helvetica, Arial, sans-serif;
   --font-mono: "JetBrains Mono", "Fira Code", "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
 }
@@ -115,26 +125,39 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
-.topbar {
-  position: sticky;
-  top: 0;
-  z-index: 30;
+/* Keep the islands outside the paper's scrolling and zooming context. The
+   overlay positions the islands, but must never intercept the gap between them. */
+.preview-islands {
+  position: fixed;
+  inset: var(--island-top) var(--island-edge) auto;
+  z-index: 50;
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: space-between;
-  gap: 12px;
-  height: 40px;
-  padding: 0 16px;
-  background: #ffffff;
-  border-bottom: 1px solid var(--border-light);
+  gap: 8px;
+  pointer-events: none;
 }
 
-.topbar-left {
-  display: flex;
+.preview-island {
+  position: relative;
+  display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: 2px;
   min-width: 0;
+  min-height: 38px;
+  padding: 3px 4px;
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-panel);
+  background: rgba(255, 255, 255, 0.94);
+  box-shadow: var(--shadow-float);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+  pointer-events: auto;
 }
+
+.preview-island-left { max-width: 50%; }
+.preview-island-right { flex: none; }
+.preview-island:has([aria-expanded="true"]:is(#help-btn, #doc-picker-trigger)) { z-index: 1; }
 
 .topbar-title {
   font-size: 0.92rem;
@@ -145,24 +168,29 @@ body {
   text-overflow: ellipsis;
 }
 
-.topbar > div > .icon-btn { flex-shrink: 0; white-space: nowrap; }
-#help-btn { width: 30px; padding-inline: 0; font-weight: 650; }
+.preview-island > .icon-btn {
+  flex: none;
+  min-height: 30px;
+  padding: 0 8px;
+  border-color: transparent;
+  background: transparent;
+  white-space: nowrap;
+  font-size: 12.5px;
+}
+.preview-island > .icon-btn:hover:not(:disabled) { border-color: transparent; }
+.island-icon { display: none; width: 16px; height: 16px; }
+#help-btn { width: 28px; padding-inline: 0; font-weight: 650; }
 #print-btn { display: block; width: 100%; min-height: 32px; margin-bottom: 10px; border: 0; background: var(--bg-subtle); text-align: start; }
 #print-btn:hover { background: var(--accent-soft); color: var(--text-main); }
-
-.topbar-actions {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  flex-shrink: 0;
-}
+.preview-zoom { display: grid; grid-template-columns: 1fr 1.7fr 1fr; gap: 4px; margin-bottom: 10px; }
+.preview-zoom .icon-btn { min-height: 32px; }
+#preview-zoom-reset { font-variant-numeric: tabular-nums; }
 
 .icon-btn {
   position: relative;
   appearance: none;
   border: 1px solid var(--border-light);
-  border-radius: 8px;
-  corner-shape: squircle;
+  border-radius: var(--radius-control);
   background: var(--bg-paper);
   color: var(--text-muted);
   padding: 3px 9px;
@@ -182,6 +210,11 @@ body {
   background: var(--bg-subtle);
 }
 
+:where(button, a, summary, input, textarea):focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
 .icon-btn:disabled, .icon-btn[aria-disabled="true"] {
   opacity: 0.42;
   pointer-events: none;
@@ -189,27 +222,26 @@ body {
 
 .layout {
   width: 100%;
-  padding: 16px 20px 48px;
+  padding: 0 20px 48px;
 }
 
 .toc-sidebar {
   position: fixed;
-  top: 54px;
+  top: var(--chrome-clearance);
   left: max(14px, calc(50% - var(--paper-width) / 2 - var(--toc-width) - 16px));
   z-index: 40;
   width: var(--toc-width);
   max-height: calc(100vh - 70px);
   background: var(--bg-paper);
   border: 1px solid var(--border-light);
-  border-radius: 13px;
-  corner-shape: squircle;
+  border-radius: var(--radius-panel);
   display: flex;
   flex-direction: column;
 }
 
 .toc-scroll {
   overflow-y: auto;
-  padding: 8px 6px;
+  padding: 10px;
   max-height: calc(100vh - 72px);
 }
 
@@ -221,17 +253,14 @@ body.toc-collapsed .toc-sidebar {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 2px 6px 6px;
+  padding: 0 6px 8px;
   margin-bottom: 4px;
-  border-bottom: 1px solid var(--border-light);
 }
 
 .toc-title {
-  font-size: 0.78rem;
+  font-size: 0.86rem;
   font-weight: 600;
-  letter-spacing: 0.03em;
   color: var(--text-muted);
-  text-transform: uppercase;
 }
 
 .toc-close-btn {
@@ -241,7 +270,7 @@ body.toc-collapsed .toc-sidebar {
   cursor: pointer;
   font-size: 0.85rem;
   padding: 1px 5px;
-  border-radius: 4px;
+  border-radius: var(--radius-control);
 }
 
 .toc-close-btn:hover {
@@ -257,13 +286,12 @@ body.toc-collapsed .toc-sidebar {
 
 .toc-link {
   display: block;
-  padding: 3px 8px;
-  border-radius: 7px;
-  corner-shape: squircle;
+  padding: 5px 8px;
+  border-radius: var(--radius-control);
   color: var(--text-muted);
   text-decoration: none;
   font-size: 0.86rem;
-  line-height: 1.38;
+  line-height: 1.45;
   word-break: break-word;
 }
 
@@ -289,15 +317,18 @@ body.toc-collapsed .toc-sidebar {
 
 .paper {
   position: relative;
+  zoom: var(--paper-zoom, 1);
   width: 100%;
   max-width: var(--paper-width);
   margin: 0 auto;
   background: var(--bg-paper);
   border: 1px solid var(--border-light);
-  border-radius: 13px;
-  corner-shape: squircle;
-  padding: 26px 34px 38px;
-  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+  border-radius: var(--radius-panel);
+  /* At the top of the document the paper already runs behind the islands;
+     only the first line is inset. Scrolled content can use the whole viewport. */
+  padding: calc(16px + var(--chrome-clearance) / var(--paper-zoom, 1)) clamp(32px, 3.25vw, 52px) 44px;
+  font-size: 1.1rem;
+  line-height: 1.75;
 }
 
 .paper > :first-child {
@@ -306,20 +337,21 @@ body.toc-collapsed .toc-sidebar {
 
 .paper h1, .paper h2, .paper h3, .paper h4 {
   position: relative;
-  color: #111827;
-  line-height: 1.28;
+  color: var(--text-main);
+  line-height: 1.35;
   font-weight: 650;
-  scroll-margin-top: 56px;
+  scroll-margin-top: calc((var(--chrome-clearance) + 2px) / var(--paper-zoom, 1));
 }
 
 .paper h1 {
-  font-size: 1.54rem;
-  margin: 0 0 1rem;
+  font-size: clamp(1.6rem, 2vw, 1.95rem);
+  text-wrap: balance;
+  margin: 0 0 1.1rem;
 }
 
 .paper h2 {
-  font-size: 1.24rem;
-  margin: 1.6rem 0 0.5rem;
+  font-size: 1.32rem;
+  margin: 1.9rem 0 0.55rem;
 }
 
 .paper h3 {
@@ -345,7 +377,8 @@ body.toc-collapsed .toc-sidebar {
 h1:hover .heading-anchor,
 h2:hover .heading-anchor,
 h3:hover .heading-anchor,
-h4:hover .heading-anchor {
+h4:hover .heading-anchor,
+.heading-anchor:focus-visible {
   opacity: 1;
 }
 
@@ -354,7 +387,23 @@ h4:hover .heading-anchor {
 }
 
 .paper p {
-  margin: 0.58rem 0;
+  margin: 0.72em 0;
+}
+
+.paper details {
+  margin: 0.65rem 0;
+}
+
+.paper details > summary {
+  padding: 0.4rem 0.6rem;
+  border-radius: var(--radius-control);
+  color: var(--accent);
+  cursor: pointer;
+}
+
+.paper details > summary:hover,
+.paper details > summary:focus-visible {
+  background: var(--accent-soft);
 }
 
 .paper a {
@@ -398,11 +447,9 @@ h4:hover .heading-anchor {
 
 .fig-card {
   margin: 0.75rem 0 1.25rem;
-  padding: 14px 16px;
+  padding: 0;
   background: #ffffff;
-  border: 1px solid var(--border-light);
-  border-radius: 10px;
-  corner-shape: squircle;
+  border-radius: var(--radius-panel);
   text-align: center;
 }
 
@@ -442,7 +489,7 @@ h4:hover .heading-anchor {
   border-bottom: 0.85px solid var(--border-rule);
   padding: 0.42rem 0.78rem;
   font-weight: 600;
-  color: #111827;
+  color: var(--text-main);
   background: transparent;
 }
 
@@ -480,7 +527,7 @@ h4:hover .heading-anchor {
   color: #b91c1c;
   background: #fef2f2;
   padding: 1px 4px;
-  border-radius: 3px;
+  border-radius: var(--radius-control);
   font-family: var(--font-mono);
   font-size: 0.9em;
 }
@@ -489,19 +536,17 @@ h4:hover .heading-anchor {
 .paper :not(pre) > code {
   font-family: var(--font-mono);
   font-size: 0.9em;
-  background: #f1f5f9;
-  color: #0f172a;
+  background: var(--bg-subtle);
+  color: var(--text-main);
   padding: 0.12em 0.34em;
-  border-radius: 3px;
+  border-radius: var(--radius-control);
 }
 
 .code-block {
   position: relative;
   margin: 0.85rem 0;
-  border: 1px solid var(--border-light);
-  border-radius: 9px;
-  corner-shape: squircle;
-  background: #f8fafc;
+  border-radius: var(--radius-panel);
+  background: var(--bg-subtle);
   overflow: hidden;
 }
 
@@ -534,11 +579,9 @@ h4:hover .heading-anchor {
 .figure-block {
   position: relative;
   margin: 1rem 0;
-  padding: 12px 14px;
+  padding: 10px 0;
   background: #ffffff;
-  border: 1px solid var(--border-light);
-  border-radius: 10px;
-  corner-shape: squircle;
+  border-radius: var(--radius-panel);
   overflow-x: auto;
 }
 
@@ -573,17 +616,17 @@ h4:hover .heading-anchor {
 
 /* Shortcuts popover */
 .shortcuts-popover {
-  position: fixed;
-  top: 48px;
-  right: 16px;
-  z-index: 60;
-  width: 268px;
+  position: absolute;
+  top: calc(100% + 6px);
+  right: -1px;
+  width: min(268px, calc(100vw - 2 * var(--island-edge) - 18px));
+  max-height: calc(100dvh - var(--chrome-clearance) - 8px);
+  overflow: auto;
   background: var(--bg-paper);
   border: 1px solid var(--border-light);
-  border-radius: 12px;
-  corner-shape: squircle;
+  border-radius: var(--radius-panel);
   padding: 12px 14px;
-  box-shadow: 0 12px 32px rgba(15, 23, 42, 0.14);
+  box-shadow: var(--shadow-float);
   display: none;
 }
 
@@ -615,34 +658,43 @@ h4:hover .heading-anchor {
   font-size: 0.82rem;
   background: var(--bg-subtle);
   border: 1px solid var(--border-light);
-  border-radius: 4px;
+  border-radius: var(--radius-control);
   padding: 1px 6px;
   color: var(--text-main);
   justify-self: start;
 }
 
-@media (max-width: 1240px) {
-  .layout {
-    padding: 14px 12px 40px;
-  }
-  .paper {
-    padding: 22px 24px 32px;
-  }
+@media screen and (max-width: 1240px) {
+  .layout { padding: 0 12px 40px; }
+  .paper { padding: calc(22px + var(--chrome-clearance) / var(--paper-zoom, 1)) 24px 32px; }
   .toc-sidebar {
-    left: 12px;
-    top: 48px;
-    box-shadow: 0 10px 28px rgba(15, 23, 42, 0.14);
+    left: var(--island-edge);
+    box-shadow: var(--shadow-float);
   }
-  body:not(.toc-open-mobile) .toc-sidebar {
-    display: none;
-  }
+  body:not(.toc-open-mobile) .toc-sidebar { display: none; }
+}
+
+@media screen and (max-width: 540px) {
+  :root { --island-edge: 8px; --island-top: 8px; --chrome-clearance: 52px; }
+  .preview-islands { gap: 6px; }
+  .preview-island > .icon-btn { width: 28px; padding: 0; }
+  .preview-island .island-icon { display: block; }
+  .preview-island .btn-label { display: none; }
+  .preview-island-left .doc-picker-trigger { gap: 3px; min-width: 25px; padding-inline: 3px; }
+  .preview-island-left .paper-switch { flex: 0 1 auto; min-width: 26px; }
+  .preview-island-left:not(:has(.doc-picker)) .paper-switch { flex: none; }
+  .preview-island-left button.paper-switch-trigger { min-width: 26px; max-width: min(100%, 4.8rem, 21vw); }
+}
+
+@media (prefers-contrast: more) {
+  .preview-island { background: var(--bg-paper); border-color: rgba(20, 20, 19, 0.25); }
 }
 
 @media print {
   body {
     background: #ffffff;
   }
-  .topbar, .toc-sidebar, .heading-anchor, .shortcuts-popover {
+  .preview-islands, .toc-sidebar, .heading-anchor {
     display: none !important;
   }
   .layout {
@@ -651,6 +703,7 @@ h4:hover .heading-anchor {
     padding: 0;
   }
   .paper {
+    zoom: 1;
     max-width: none;
     border: none;
     box-shadow: none;
@@ -739,19 +792,83 @@ export async function buildHtmlDocument(input, opts = {}) {
   const clientInitScript = `
 <script>
 (function () {
-  // ---- Font size adjustment (- / = / 0) ----
-  var BASE_FONT_KEY = "md-preview-font-px";
-  var defaultFontPx = 14;
-  function applyFontPx(px) {
-    var clamped = Math.max(10, Math.min(18, Math.round(px * 2) / 2));
-    document.documentElement.style.fontSize = clamped + "px";
-    try { localStorage.setItem(BASE_FONT_KEY, String(clamped)); } catch (e) {}
-    return clamped;
+  // ---- Paper zoom, shared by live preview and offline export ----
+  var zoomKey = 'md-preview-zoom';
+  var zoom = 100;
+  var wheelScale;
+  var gestureScale;
+  var reader = document.querySelector('.layout');
+  var paper = reader.querySelector('.paper');
+  function clampZoom(value) { return Math.min(180, Math.max(70, value)); }
+  var zoomOut = document.getElementById('preview-zoom-out');
+  var zoomIn = document.getElementById('preview-zoom-in');
+  var zoomReset = document.getElementById('preview-zoom-reset');
+  function applyZoom(value, persist) {
+    if (persist) wheelScale = undefined;
+    zoom = Math.round(clampZoom(value));
+    document.documentElement.style.setProperty('--paper-zoom', zoom / 100);
+    zoomReset.textContent = zoom + '%';
+    zoomOut.disabled = zoom <= 70;
+    zoomIn.disabled = zoom >= 180;
+    if (persist) try { localStorage.setItem(zoomKey, String(zoom)); } catch (_) {}
+    document.dispatchEvent(new Event('preview:zoom'));
   }
   try {
-    var savedPx = Number(localStorage.getItem(BASE_FONT_KEY));
-    if (savedPx >= 10 && savedPx <= 18) document.documentElement.style.fontSize = savedPx + "px";
-  } catch (e) {}
+    zoom = Number(localStorage.getItem(zoomKey)) || 100;
+    var savedPx = Number(localStorage.getItem('md-preview-font-px'));
+    if (localStorage.getItem(zoomKey) === null && savedPx >= 10 && savedPx <= 18) zoom = savedPx / 14 * 100;
+  } catch (_) {}
+  applyZoom(Number.isFinite(zoom) ? zoom : 100);
+  zoomOut.addEventListener('click', function () { applyZoom(zoom - 10, true); });
+  zoomIn.addEventListener('click', function () { applyZoom(zoom + 10, true); });
+  zoomReset.addEventListener('click', function () { applyZoom(100, true); });
+
+  function overReader(target) {
+    return target instanceof Element && reader.contains(target) &&
+      !target.closest('.toc-sidebar, .workspace-rail, input, textarea, select, [role="textbox"], [contenteditable]:not([contenteditable="false"])');
+  }
+  function zoomAt(value, event) {
+    if (Math.round(clampZoom(value)) === zoom) return;
+    // Keep the pointer on the same part of the document as nearby text reflows.
+    var anchor = document.elementFromPoint(event.clientX, event.clientY);
+    if (!paper.contains(anchor)) anchor = null;
+    var before = anchor && anchor.getBoundingClientRect();
+    applyZoom(value, true);
+    if (before && before.height) {
+      var offset = (event.clientY - before.top) / before.height;
+      var after = anchor.getBoundingClientRect();
+      window.scrollBy(0, after.top + after.height * offset - event.clientY);
+    }
+  }
+  reader.addEventListener('wheel', function (event) {
+    if (event.defaultPrevented || !event.cancelable || !(event.ctrlKey || event.metaKey) || !overReader(event.target)) return;
+    event.preventDefault();
+    if (gestureScale !== undefined || !event.deltaY) return;
+    var unit = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? window.innerHeight : 1;
+    var delta = Math.max(-0.22, Math.min(0.22, -event.deltaY * unit * 0.01));
+    var next = clampZoom((wheelScale ?? zoom) * Math.exp(delta));
+    zoomAt(next, event);
+    wheelScale = next; // Keep sub-percent movement from high-resolution trackpads.
+  }, { passive: false });
+
+  // WebKit sends native gesture events instead of Ctrl-wheel for a trackpad pinch.
+  document.addEventListener('gesturestart', function (event) {
+    if (event.defaultPrevented || !event.cancelable || !overReader(event.target)) return;
+    event.preventDefault();
+    wheelScale = undefined;
+    gestureScale = zoom;
+  }, { passive: false });
+  document.addEventListener('gesturechange', function (event) {
+    if (gestureScale === undefined) return;
+    event.preventDefault();
+    if (Number.isFinite(event.scale) && event.scale > 0) zoomAt(gestureScale * event.scale, event);
+  }, { passive: false });
+  document.addEventListener('gestureend', function (event) {
+    if (gestureScale === undefined) return;
+    event.preventDefault();
+    gestureScale = undefined;
+  }, { passive: false });
+  window.addEventListener('blur', function () { gestureScale = undefined; });
 
   // ---- Sidebar toggle ----
   var toggleBtn = document.getElementById("toc-toggle-btn");
@@ -897,6 +1014,19 @@ export async function buildHtmlDocument(input, opts = {}) {
   // ---- Right rail ----
   var rail = document.getElementById('workspace-rail');
   var railToggle = document.getElementById('rail-toggle');
+  var readingBtn = document.getElementById('reading-mode');
+  var readingKey = 'md-preview-reading-mode';
+  function setReading(on, persist) {
+    document.body.classList.toggle('reading-mode', on);
+    document.body.classList.remove('toc-open-mobile');
+    readingBtn.setAttribute('aria-pressed', String(on));
+    if (persist) try { localStorage.setItem(readingKey, String(on)); } catch (_) {}
+    document.dispatchEvent(new Event('preview:mode'));
+  }
+  if (readingBtn) {
+    try { setReading(localStorage.getItem(readingKey) === 'true'); } catch (_) {}
+    readingBtn.addEventListener('click', function () { setReading(readingBtn.getAttribute('aria-pressed') !== 'true', true); });
+  }
   function showRail(on) {
     document.body.classList.toggle('rail-collapsed', !on);
     document.body.classList.toggle('rail-open', on);
@@ -1091,7 +1221,7 @@ export async function buildHtmlDocument(input, opts = {}) {
   document.addEventListener("keydown", function (e) {
     if (e.metaKey || e.ctrlKey || e.altKey) return;
     var tag = document.activeElement && document.activeElement.tagName;
-    if (tag === "INPUT" || tag === "TEXTAREA" || (document.activeElement && document.activeElement.isContentEditable)) return;
+    if (e.defaultPrevented || e.isComposing || tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || (document.activeElement && document.activeElement.isContentEditable)) return;
 
     if (e.key === "Escape") {
       if (popover.classList.contains('open')) {
@@ -1105,8 +1235,10 @@ export async function buildHtmlDocument(input, opts = {}) {
       toggleHelp();
       return;
     }
-    if (e.key === "t") {
-      if (toggleBtn) toggleBtn.click();
+    if (e.key === "r" && readingBtn && !e.repeat) {
+      readingBtn.click();
+    } else if (e.key === "t") {
+      if (toggleBtn && !document.body.classList.contains('reading-mode')) toggleBtn.click();
     } else if (e.key === "j") {
       window.scrollBy({ top: 240, behavior: "smooth" });
     } else if (e.key === "k") {
@@ -1122,13 +1254,11 @@ export async function buildHtmlDocument(input, opts = {}) {
       e.preventDefault();
       navigatePage(activePageIdx + 1, "");
     } else if (e.key === "-" || e.key === "_") {
-      var cur = parseFloat(getComputedStyle(document.documentElement).fontSize) || defaultFontPx;
-      applyFontPx(cur - 1);
+      applyZoom(zoom - 10, true);
     } else if (e.key === "=" || e.key === "+") {
-      var cur2 = parseFloat(getComputedStyle(document.documentElement).fontSize) || defaultFontPx;
-      applyFontPx(cur2 + 1);
+      applyZoom(zoom + 10, true);
     } else if (e.key === "0") {
-      applyFontPx(defaultFontPx);
+      applyZoom(100, true);
     }
   });
 })();
@@ -1146,7 +1276,7 @@ export async function buildHtmlDocument(input, opts = {}) {
   }
   var es = new EventSource("/_events");
   es.addEventListener("reload", function () {
-    if (document.body.classList.contains('review-has-draft') || document.body.classList.contains('review-picking')) {
+    if (document.body.matches('.review-has-draft, .review-picking, .review-inking')) {
       var status = document.getElementById('review-status');
       if (status) status.textContent = '源文已更新。可先保留草稿，刷新后重新选取位置。';
       return;
@@ -1167,32 +1297,42 @@ export async function buildHtmlDocument(input, opts = {}) {
 ${headStyles}<style>
 ${PAGE_CSS}
 ${workspace ? await workspaceCss : ''}
+${opts.paperPicker?.css || ''}
 </style>
 </head>
 <body>
-  <header class="topbar${workspace ? ' workspace-topbar' : ''}">
-    <div class="topbar-left">
-      ${hasSidebar ? `<button class="icon-btn" id="toc-toggle-btn" type="button" title="切换导航 (t)">目录</button>` : ""}
+  <header class="preview-islands">
+    <div class="preview-island preview-island-left" role="group" aria-label="文档导航">
+      ${opts.paperPicker?.html || ''}
+      ${hasSidebar ? `<button class="icon-btn" id="toc-toggle-btn" type="button" title="切换导航 (t)" aria-label="目录" aria-controls="toc-sidebar">${islandIcon('M7 5h10M7 10h10M7 15h10M3 5h.5M3 10h.5M3 15h.5')}<span class="btn-label">目录</span></button>` : ""}
       ${titleHtml}
     </div>
-    <div class="topbar-actions">
+    <div class="preview-island preview-island-right" role="group" aria-label="阅读与审阅工具">
       ${pagerHtml}
-      ${railHtml ? `<button type="button" class="icon-btn" id="rail-toggle" aria-controls="workspace-rail">批注</button>` : ''}
+      ${railHtml ? `<button type="button" class="icon-btn" id="review-pen" title="绘图工具 / Drawing tools" aria-label="绘图" aria-pressed="false">${islandIcon('m4 13 9-9 3 3-9 9-4 1 1-4Zm7-7 3 3')}<span class="btn-label">绘图</span></button>
+      <button type="button" class="icon-btn" id="rail-toggle" aria-controls="workspace-rail" aria-label="批注" title="批注">${islandIcon('M16.5 13H8l-4.5 3V5h13zM7 8h6m-6 2.5h4')}<span class="btn-label">批注</span></button>
+      <button type="button" class="icon-btn" id="reading-mode" title="阅读 / 审阅模式 · Reading / Review (R)" aria-label="阅读" aria-pressed="false">${islandIcon('M10 5.5C8 4 5 4 2.5 4.5v10c2.5-.5 5.5-.5 7.5 1 2-1.5 5-1.5 7.5-1v-10C15 4 12 4 10 5.5v10')}<span class="btn-label">阅读</span></button>` : ''}
       <button class="icon-btn" id="help-btn" type="button" aria-label="更多操作" title="更多操作" aria-expanded="false" aria-controls="shortcuts-popover">···</button>
+      <div class="shortcuts-popover" id="shortcuts-popover">
+        <button class="icon-btn" id="print-btn" type="button">打印 / PDF</button>
+        <div class="preview-zoom" role="group" aria-label="正文缩放">
+          <button class="icon-btn" id="preview-zoom-out" type="button" aria-label="缩小">−</button>
+          <button class="icon-btn" id="preview-zoom-reset" type="button" title="重置缩放 (0)" aria-live="polite">100%</button>
+          <button class="icon-btn" id="preview-zoom-in" type="button" aria-label="放大">+</button>
+        </div>
+        <div class="shortcuts-title">快捷键</div>
+        <div class="shortcuts-list">
+          ${hasSidebar ? '<kbd>t</kbd><span>展开 / 收起目录</span>' : ''}
+          <span><kbd>j</kbd> / <kbd>k</kbd></span><span>向下 / 向上滚动</span>
+          <span><kbd>g</kbd> / <kbd>G</kbd></span><span>回到顶部 / 跳到底部</span>
+          ${isMulti ? `<span><kbd>[</kbd> / <kbd>]</kbd></span><span>上一页 / 下一页</span>` : ""}
+          <span><kbd>-</kbd> / <kbd>=</kbd> / <kbd>0</kbd></span><span>缩小 / 放大 / 重置正文</span>
+          ${review ? '<kbd>r</kbd><span>切换阅读 / 审阅</span><kbd>P</kbd><span>铅笔</span><kbd>Shift+P</kbd><span>钢笔 · Enter 或双击完成</span><kbd>E</kbd><span>橡皮擦 · Esc 退出绘图</span>' : ''}
+          <kbd>?</kbd><span>显示 / 关闭此面板</span>
+        </div>
+      </div>
     </div>
   </header>
-  <div class="shortcuts-popover" id="shortcuts-popover">
-    <button class="icon-btn" id="print-btn" type="button">打印 / PDF</button>
-    <div class="shortcuts-title">快捷键</div>
-    <div class="shortcuts-list">
-      <kbd>t</kbd><span>展开 / 收起目录</span>
-      <kbd>j</kbd> / <kbd>k</kbd><span>向下 / 向上滚动</span>
-      <kbd>g</kbd> / <kbd>G</kbd><span>回到顶部 / 跳到底部</span>
-      ${isMulti ? `<kbd>[</kbd> / <kbd>]</kbd><span>上一页 / 下一页</span>` : ""}
-      <kbd>-</kbd> / <kbd>=</kbd> / <kbd>0</kbd><span>缩小 / 放大 / 重置字号</span>
-      <kbd>?</kbd><span>显示 / 关闭此面板</span>
-    </div>
-  </div>
   <main class="layout${workspace ? ' workspace-layout' : ''}${review ? ' workspace-live' : ''}">
     ${sidebarHtml}
     <article class="paper">
@@ -1201,7 +1341,7 @@ ${workspace ? await workspaceCss : ''}
     ${railHtml}
   </main>
   ${review ? '<button type="button" id="quote-shortcut" aria-label="批注选区" aria-controls="review-draft" hidden><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-width="1.4" aria-hidden="true"><path d="M2.5 2.5h11v8h-6l-3 3v-3h-2z"/></svg>批注</button>' : ''}
-${standaloneTemplates}${pagesMetaJson}${bodyScripts}${clientInitScript}${review ? '<script src="/_preview-assets/review-client.js"></script>' : ''}${liveReloadScript}
+${standaloneTemplates}${pagesMetaJson}${bodyScripts}${clientInitScript}${review ? '<script type="module" src="/_preview-assets/review-client.js"></script>' : ''}${liveReloadScript}
 </body>
 </html>
 `;

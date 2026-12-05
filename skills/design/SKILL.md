@@ -87,6 +87,8 @@ label ambiguous edges. Arrows do not automatically follow moved nodes.
    install exactly as that reference says. Do not recreate its components.
 2. Upload supplied/generated asset files using the call below; keep their
    returned URLs verbatim. Use separate editable labels over illustrations.
+   Write a drawn image as separate selectable SVG elements so the user can
+   select and redesign a component. Use PNG or JPEG only for a photo or micrograph.
 3. Write `canvas.json` first, then `Main.dc.html`; run `open` and give the user
    its `url` once so they can watch. Write one complete artboard at a time,
    then the next in `order`. No hand-written `support.js` or replacement runtime.

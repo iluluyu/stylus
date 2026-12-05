@@ -31,7 +31,7 @@ Which file to open depends on where the figure came from:
 - **Illustrator**: open `.svg` or `.pdf` directly. When exporting `.ai`/`.eps`/`.pdf`, keep "Preserve editing capabilities" and font embedding; **never** "Create Outlines".
 - **Inkscape**: after editing, "Save As → Plain SVG" — Nature does not accept Inkscape SVG. Or export PDF with embedded fonts.
 - **Figma**: imported SVG text is editable; without Arial installed Figma substitutes the font — check before export.
-- **PowerPoint / Keynote**: insert the SVG (or PDF on macOS); "Convert to Shape" to edit; for talks a PNG is enough.
+- **PowerPoint / Keynote**: insert the SVG. Use "Convert to Shape" to edit parts. Use PNG only to preview.
 
 ## Recommended manual tweak workflow
 1. Change as much as possible in code (data, labels, colors, spacing) and regenerate — reproducibility.

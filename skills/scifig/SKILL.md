@@ -1,6 +1,6 @@
 ---
 name: scifig
-description: Publication-grade (Nature / Science / NeurIPS level) scientific figures as vector PDF + SVG, built with Python (matplotlib) for data plots and Typst for schematics. Python toolkit for algorithm & optimization results (convergence curves with seed bands, performance profiles, loss landscapes with optimizer trajectories, Pareto fronts, ablations, CD diagrams, benchmark bars, sensitivity heatmaps); a Typst library for method schematics / pipelines / flowcharts / framework diagrams with G2-rounded boxes; Typst composition of multi-panel figures; automatic lint + rendered preview for self-critique; one self-contained source file per figure. Use it whenever the user wants a paper figure, a results plot, a method overview, flowchart or algorithm diagram, a vector/SVG/PDF figure, "Nature style", Typst or matplotlib figures, or asks to make any plot publication-ready — even a casual "draw me a plot" for a paper or report.
+description: Publication-grade (Nature / Science / NeurIPS level) scientific figures as PDF, PNG, and SVG, built with Python (matplotlib) for data plots and Typst for schematics. Python toolkit for algorithm & optimization results (convergence curves with seed bands, performance profiles, loss landscapes with optimizer trajectories, Pareto fronts, ablations, CD diagrams, benchmark bars, sensitivity heatmaps); a Typst library for method schematics / pipelines / flowcharts / framework diagrams with G2-rounded boxes; Typst composition of multi-panel figures; automatic lint + rendered preview for self-critique; one self-contained source file per figure. Use it whenever the user wants a paper figure, a results plot, a method overview, flowchart or algorithm diagram, a vector/SVG/PDF figure, "Nature style", Typst or matplotlib figures, or asks to make any plot publication-ready — even a casual "draw me a plot" for a paper or report.
 ---
 
 # scifig — journal-grade vector figures (Python + Typst)
@@ -75,7 +75,7 @@ The fastest start is the closest file in `examples/`: copy it, swap data and tex
    `references/critique-checklist.md`. Lint catches mechanical faults (overlap, clipping, font size, lines through
    text, default colors); composition, hierarchy and whether the message is visible at a glance are on you.
 4. **Fix** lint ERROR/WARN items and whatever you saw, then back to step 2. Done = lint PASS and checklist passed.
-5. **Deliver** the standalone source file (`bundle.py`) + PDF (journals' preferred format; editable text) + SVG + PNG.
+5. **Deliver** the standalone source file (`bundle.py`) plus PDF, PNG, and SVG.
    Add a caption draft stating n (seeds / repeats), what bands / error bars show, and any statistical test.
 
 ## 5. Hard rules (and why)
@@ -87,6 +87,8 @@ The fastest start is the closest file in `examples/`: copy it, swap data and tex
 - **No titles inside plots**: the message goes in the caption; panels only get a/b/c labels (`sf.panel_labels` in matplotlib, `sf.panel` in Typst — one set per figure).
 - **Show variability**: multi-seed results as median + IQR band or mean + 95% CI, never a lone line; state n in the caption.
 - **Bars start at 0** (the tool refuses truncated bars); for small differences plot gain over a baseline or a dot plot.
+- **Write PDF, PNG, and SVG by default.** Read the PNG. Insert the PDF in the paper. Place the SVG in slides and HTML.
+- **Typst writes SVG directly** via `check.py` or `typst compile --format svg`. Do not convert it with another tool.
 - **Text stays text, graphics stay vector**: no `imshow` heatmaps (use `sf.heatmap`), never outline text; for Typst figures the PDF is the editable master (its SVG draws glyphs as outlines).
 - **Banned**: jet/rainbow colormaps, 3D bars, shadows, gradients, chart frames, heavy grids, default matplotlib colors.
 - **Don't hand-pick colors or fonts**: use `palette` / `method_colors` / Typst `tone`. New colors: read `color.md` and validate with `palette_report`.

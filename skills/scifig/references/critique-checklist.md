@@ -35,8 +35,8 @@ and zoom with PIL when needed. Deliver only when every item is "yes"; on "no", f
 
 ## F. Files
 21. Text is real text: matplotlib SVG `<text>` / PDF TrueType; Typst PDF (its SVG uses outlines by design — submit the PDF). No embedded rasters (except photos).
-22. Deliver PDF + SVG (+ PNG preview) + **one** generating source file per figure, bundled standalone
-    (`scripts/bundle.py`); file names match figure numbers (`fig2.py`, `fig2.pdf`).
+22. Deliver PDF, PNG, and SVG, plus **one** standalone source file per figure (`scripts/bundle.py`).
+    Match file names to figure numbers (`fig2.py`, `fig2.pdf`).
 23. Provide a caption draft: one-sentence conclusion + per-panel description + n / error meaning / statistical test.
 
 ## Typical "AI look" signals (fix on sight)

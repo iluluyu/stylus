@@ -83,8 +83,8 @@ const tex = computed(() => `y(t) = ${amp.value.toFixed(1)} \\sin(${freq.value} \
     <label>频率 {{ freq }} <input type="range" v-model.number="freq" min="1" max="5" step="1"></label>
   </div>
   <svg viewBox="0 0 600 180" style="width:100%;height:auto">
-    <line x1="30" y1="90" x2="570" y2="90" stroke="#e2e2dd" />
-    <polyline :points="curve" fill="none" stroke="#0071e3" stroke-width="2.4" stroke-linecap="round" />
+    <line x1="30" y1="90" x2="570" y2="90" stroke="var(--border-strong)" />
+    <polyline :points="curve" fill="none" stroke="var(--accent)" stroke-width="2.4" stroke-linecap="round" />
   </svg>
 </div>
 ```
@@ -98,24 +98,24 @@ const tex = computed(() => `y(t) = ${amp.value.toFixed(1)} \\sin(${freq.value} \
 <svg viewBox="0 0 720 190" xmlns="http://www.w3.org/2000/svg" font-family="inherit">
   <defs>
     <marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-      <path d="M 1 1.5 L 8.5 5 L 1 8.5" fill="none" stroke="#86868b" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M 1 1.5 L 8.5 5 L 1 8.5" fill="none" stroke="var(--text-faint)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
     </marker>
   </defs>
-  <rect x="24" y="55" width="170" height="80" rx="12" fill="#f8f8f6" stroke="#d9d9d4"/>
-  <text x="109" y="91" text-anchor="middle" font-size="14" font-weight="600" fill="#1d1d1f">Markdown 骨架</text>
-  <text x="109" y="113" text-anchor="middle" font-size="12" fill="#6e6e73">结构 · 公式 · 双链</text>
+  <rect x="24" y="55" width="170" height="80" rx="12" fill="var(--bg-widget)" stroke="var(--border-strong)"/>
+  <text x="109" y="91" text-anchor="middle" font-size="14" font-weight="600" fill="var(--text-main)">Markdown 骨架</text>
+  <text x="109" y="113" text-anchor="middle" font-size="12" fill="var(--text-muted)">结构 · 公式 · 双链</text>
 
-  <line x1="194" y1="95" x2="262" y2="95" stroke="#86868b" stroke-width="1.6" marker-end="url(#arr)"/>
+  <line x1="194" y1="95" x2="262" y2="95" stroke="var(--text-faint)" stroke-width="1.6" marker-end="url(#arr)"/>
 
-  <rect x="270" y="47" width="180" height="96" rx="12" fill="#eef5ff" stroke="#0071e3" stroke-width="1.3"/>
-  <text x="360" y="89" text-anchor="middle" font-size="14" font-weight="600" fill="#0071e3">SVG · Vue · HTML</text>
-  <text x="360" y="111" text-anchor="middle" font-size="12" fill="#515154">图解 · 交互滑块 · 沙箱</text>
+  <rect x="270" y="47" width="180" height="96" rx="12" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="1.3"/>
+  <text x="360" y="89" text-anchor="middle" font-size="14" font-weight="600" fill="var(--accent)">SVG · Vue · HTML</text>
+  <text x="360" y="111" text-anchor="middle" font-size="12" fill="var(--text-main)">图解 · 交互滑块 · 沙箱</text>
 
-  <line x1="450" y1="95" x2="518" y2="95" stroke="#86868b" stroke-width="1.6" marker-end="url(#arr)"/>
+  <line x1="450" y1="95" x2="518" y2="95" stroke="var(--text-faint)" stroke-width="1.6" marker-end="url(#arr)"/>
 
-  <rect x="526" y="55" width="170" height="80" rx="12" fill="#f8f8f6" stroke="#d9d9d4"/>
-  <text x="611" y="91" text-anchor="middle" font-size="14" font-weight="600" fill="#1d1d1f">可读化画布</text>
-  <text x="611" y="113" text-anchor="middle" font-size="12" fill="#6e6e73">无截断 · 独立放大</text>
+  <rect x="526" y="55" width="170" height="80" rx="12" fill="var(--bg-widget)" stroke="var(--border-strong)"/>
+  <text x="611" y="91" text-anchor="middle" font-size="14" font-weight="600" fill="var(--text-main)">可读化画布</text>
+  <text x="611" y="113" text-anchor="middle" font-size="12" fill="var(--text-muted)">无截断 · 独立放大</text>
 </svg>
 ```
 ````

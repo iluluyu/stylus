@@ -4,7 +4,7 @@ description: Author and preview offline-first interactive visual knowledge canva
 license: MIT
 metadata:
   author: iluluyu
-  version: "0.4.0"
+  version: "0.5.0"
 ---
 
 # Markdown Preview (powered by MarkInk)

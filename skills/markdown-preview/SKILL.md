@@ -1,29 +1,29 @@
 ---
 name: markdown-preview
-description: Author and preview offline-first interactive visual knowledge canvases for Markdown, HTML, SVG, and Vue 3 explainers via MarkVu (KaTeX math, booktabs tables, Mermaid, Chart.js, callouts, bi-directional wiki links, Apple-minimal light & dark modes, non-reflow anchored zoom, visual lightbox, source editing, and persistent Git annotations with Agent replies).
+description: Author and preview offline-first interactive visual knowledge canvases for Markdown, HTML, SVG, and Vue 3 explainers via MarkInk (KaTeX math, booktabs tables, Mermaid, Chart.js, callouts, bi-directional wiki links, Apple-minimal light & dark modes, non-reflow anchored zoom, visual lightbox, source editing, and persistent Git annotations with Agent replies).
 license: MIT
 metadata:
   author: iluluyu
   version: "0.4.0"
 ---
 
-# Markdown Preview (powered by MarkVu)
+# Markdown Preview (powered by MarkInk)
 
-`<skill>` is this skill's directory. The rendering and review engine runs in the standalone **MarkVu** CLI ([iluluyu/markvu](https://github.com/iluluyu/markvu), npm package `markvu`, requires Node.js 22.18+; persistent reviews also require Git). Handle setup, launch, and verification yourself—do not ask the user to run CLI commands.
+`<skill>` is this skill's directory. The rendering and review engine runs in the standalone **MarkInk** CLI ([iluluyu/markink](https://github.com/iluluyu/markink), npm package `markink`, requires Node.js 22.18+; persistent reviews also require Git). Handle setup, launch, and verification yourself—do not ask the user to run CLI commands.
 
 **Core purpose**: Make complex ideas effortless for humans to understand at a glance. Use **Markdown as the clean narrative skeleton**, and enrich it with **SVG diagrams, reactive Vue 3 / MDX widgets, sandboxed HTML demos, KaTeX math, callouts, and bi-directional linked notes**—keeping visuals calm, Apple-minimal, content-first (KISS), and legible in both light and dark modes.
 
 ## Launch & Export
 
-1. **Ensure `markvu` is available** (`command -v markvu`). If missing, install globally via `npm install -g markvu` (or run one-off with `npx -y markvu ...`).
+1. **Ensure `markink` is available** (`command -v markink`). If missing, install globally via `npm install -g markink` (or run one-off with `npx -y markink ...`).
 2. **Start detached live preview** or **build standalone offline HTML**:
    ```bash
-   markvu <file.md | file.html | image | dir>... --detach [--root <dir>] [--port <n>] [--theme auto|light|dark]
-   markvu build <file.md | file.html | image | dir>... -o <output.html> [--root <dir>] [--theme auto|light|dark]
+   markink <file.md | file.html | image | dir>... --detach [--root <dir>] [--port <n>] [--theme auto|light|dark]
+   markink build <file.md | file.html | image | dir>... -o <output.html> [--root <dir>] [--theme auto|light|dark]
    ```
    - Accepts `.md`, `.html`, image files (`.svg`/`.png`/`.jpg`/`.webp`/`.gif`), or directories; watches `.md`, referenced local images, embedded `.html` widgets, and local CSS/JS/SVG assets for live reload; auto-picks a free port if `4321` is occupied.
    - Pass `--root <dir>` when relative image, embed, or note links point above the input directory.
-   - Prints `{ "url", "pid", "files", "root", "annotationsDir" }` as JSON. `markvu build` reports `{ "out" }` (plus `"warnings"` if remote, missing, or dynamic ES-module assets could not be statically inlined).
+   - Prints `{ "url", "pid", "files", "root", "annotationsDir" }` as JSON. `markink build` reports `{ "out" }` (plus `"warnings"` if remote, missing, or dynamic ES-module assets could not be statically inlined).
    - **State directory (`annotationsDir`)**: defaults to `designs/rev/` (shared with `texv` via `designs/rev/history.git` and `designs/rev/index.json`).
 
 ## Authoring for Fast Human Comprehension
@@ -40,7 +40,7 @@ Read `<skill>/references/interactive-authoring.md` for copy-ready Vue, SVG, and 
   - **Document-wide reactive prose**: add `<script setup>` or `vue: true` frontmatter to bind `{{ expr }}`, `v-model`, reactive SVG attributes, and `<katex-math :tex="expr" display />`. Static `$...$` formulas and code blocks remain `v-pre`-protected.
 - **SVG & HTML richness**:
   - Raw `<svg viewBox="...">` or ```` ```svg ```` fences render at prose width by default (prefer CSS variables like `var(--text-main)`, `var(--text-muted)`, `var(--accent)`, `var(--border-light)` so custom diagrams adapt cleanly to both light & dark modes).
-  - Embed standalone `.html` demos via `![[demo.html|Caption]]` or `![Caption](./demo.html)` (sandboxed with intrinsic height auto-sync, `markvu-theme` sync, and offline `srcdoc` bundling), or use ```` ```html-live ```` / ```` ```html-live sandbox ````.
+  - Embed standalone `.html` demos via `![[demo.html|Caption]]` or `![Caption](./demo.html)` (sandboxed with intrinsic height auto-sync, `markink-theme` sync, and offline `srcdoc` bundling), or use ```` ```html-live ```` / ```` ```html-live sandbox ````.
 - **Scannable structure, math & bi-directional notes**:
   - **Callouts**: `> [!SUMMARY]`, `> [!TIP]`, `> [!NOTE]`, `> [!IMPORTANT]`, `> [!WARNING]`, `> [!QUESTION]`.
   - **Progressive disclosure**: `<details><summary>展开推导</summary>...</details>`.
@@ -55,7 +55,7 @@ Read `<skill>/references/interactive-authoring.md` for copy-ready Vue, SVG, and 
 
 ## Keep Several Papers Open
 
-For linked Markdown notes, pass the directory to `markvu`. For mixed TeX + Markdown formats, launch via `texv`:
+For linked Markdown notes, pass the directory to `markink`. For mixed TeX + Markdown formats, launch via `texv`:
 
 ```bash
 texv paper/main.tex notes/ report.md --detach
@@ -68,12 +68,12 @@ Reuse the launch inputs, `--root` and any `--annotations-dir` for annotations an
 In live preview, select text → **批注**, choose **添加插入点**, or open **绘图** (**铅笔** `P`, **钢笔** `Shift+P`, **橡皮擦** `E`). Saves, replies, and deletions commit to per-document refs in `designs/rev/history.git` and update `designs/rev/index.json`.
 
 ```bash
-markvu review list [dir]
-markvu review annotations <inputs...> [--brief] [--status open|replied] [--since <ISO-time>]
-markvu review reply <inputs...> <annotation-id> 'Concise answer or edit summary.'
+markink review list [dir]
+markink review annotations <inputs...> [--brief] [--status open|replied] [--since <ISO-time>]
+markink review reply <inputs...> <annotation-id> 'Concise answer or edit summary.'
 ```
 
 - **Explanatory notes**: if a note asks *why*, explain the passage and include a short before/after example; edit source only when requested.
-- **Batch edits**: pull `markvu review annotations <inputs...> --brief --status open` first; read all target contexts and edit bottom-to-top to avoid line drift. When `location` is `null`, re-locate using stored `quote` and `original` section.
-- **Drawing & insertion notes**: full `markvu review annotations` includes Markdown snippet, normalized stroke coordinates + SVG (`tool: pencil|pen`), and `caret.before`/`caret.after` (rendered-block UTF-16 offset). Preserve Markdown structure when inserting figures.
+- **Batch edits**: pull `markink review annotations <inputs...> --brief --status open` first; read all target contexts and edit bottom-to-top to avoid line drift. When `location` is `null`, re-locate using stored `quote` and `original` section.
+- **Drawing & insertion notes**: full `markink review annotations` includes Markdown snippet, normalized stroke coordinates + SVG (`tool: pencil|pen`), and `caret.before`/`caret.after` (rendered-block UTF-16 offset). Preserve Markdown structure when inserting figures.
 - **Scope & hygiene**: confirm edit scope against the user's request, verify the updated preview, reply concisely, and keep preview commands, `designs/rev/`, and `designs/ROADMAP.md` pointers out of the host project's `docs/`, `README.md`, or `AGENTS.md`.

@@ -13,7 +13,7 @@ The local LaTeX/PDF SyncTeX preview and review engine runs in the standalone **T
 
 ## Launch
 
-Ensure `texv` is available (`command -v texv`). If missing, install globally via `npm install -g texv` (add `markvu` when opening Markdown entries together, or run one-off with `npx -y texv ...`). Launch detached:
+Ensure `texv` is available (`command -v texv`). If missing, install globally via `npm install -g texv` (add `markink` when opening Markdown entries together, or run one-off with `npx -y texv ...`). Launch detached:
 
 ```bash
 texv path/to/main.tex --detach [--engine pdflatex|xelatex|lualatex] [--root <dir>] [--theme auto|light|dark]
@@ -32,7 +32,7 @@ texv path/to/main.tex --detach [--engine pdflatex|xelatex|lualatex] [--root <dir
 texv paper-a/main.tex paper-b/main.tex notes/ --detach
 ```
 
-- Pass a main file per paper; include Markdown files or a linked notes directory when **MarkVu** (`markvu`) is installed. Default roots are independent; pass `--root <dir>` only for a shared source root. `--engine` applies to all TeX entries.
+- Pass a main file per paper; include Markdown files or a linked notes directory when **MarkInk** (`markink`) is installed. Default roots are independent; pass `--root <dir>` only for a shared source root. `--engine` applies to all TeX entries.
 - The returned URL opens the first paper; click its title at the top left to switch papers in the same tab, or use the adjacent filename picker to switch source files within the active paper. Other entries start on first selection; `GET <url>/api/papers` lists their addresses.
 - Use `--port <n>` to reuse the first paper's address after a restart, and `kill <pid>` to stop all previews. Saved notes and replies persist across restarts when reopened with the same inputs and roots.
 

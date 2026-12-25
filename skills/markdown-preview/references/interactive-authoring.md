@@ -57,7 +57,7 @@ const stages = [
 
 ## Pattern 2: Document-Wide Reactive Vue / MDX (`<script setup>`)
 
-Use when prose numbers, SVG geometry, and reactive `<katex-math>` equations all reflect one live mathematical model (see `examples/interactive-explainer.md` in the MarkVu repository for a complete 2D quadratic valley example comparing GD vs Natural Gradient from a single simulation).
+Use when prose numbers, SVG geometry, and reactive `<katex-math>` equations all reflect one live mathematical model (see `examples/interactive-explainer.md` in the MarkInk repository for a complete 2D quadratic valley example comparing GD vs Natural Gradient from a single simulation).
 
 ```markdown
 <script setup>

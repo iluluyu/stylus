@@ -70,9 +70,13 @@ In live preview, select text → **批注**, choose **添加插入点**, or open
 
 ```bash
 markink review list [dir]
-markink review annotations <inputs...> [--brief] [--status open|replied] [--since <ISO-time>]
-markink review reply <inputs...> <annotation-id> 'Concise answer or edit summary.'
+markink review annotations <inputs...> [--brief] [--status open|replied|resolved] [--since <ISO-time>]
+markink review reply <inputs...> <annotation-id> 'Concise answer or edit summary.' [--resolve]
+markink review resolve <inputs...> <annotation-id> ['Completion summary.']
+markink review reopen <inputs...> <annotation-id>
 ```
+
+- **Multi-turn threads & completion**: when the user sends a follow-up reply in the browser (`author: "user"`), the thread automatically returns to `status: "open"` so the next `markink review annotations --status open` surfaces it. Append `--resolve` to `markink review reply` (or run `markink review resolve ... 'Completion summary.'`) once the request is complete to record the completion content (`resolution`) and move the card into **已完成**.
 
 - **Explanatory notes**: if a note asks *why*, explain the passage and include a short before/after example; edit source only when requested.
 - **Batch edits**: pull `markink review annotations <inputs...> --brief --status open` first; read all target contexts and edit bottom-to-top to avoid line drift. When `location` is `null`, re-locate using stored `quote` and `original` section.

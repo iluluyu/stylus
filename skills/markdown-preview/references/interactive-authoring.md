@@ -55,6 +55,39 @@ const stages = [
 
 ---
 
+## Pattern 1B: Built-in Expandable Formula Derivation (` ```math-expand ` / `<math-expand>`)
+
+Use whenever a formula is complex: keep the reading flow clean with the summary equation by default, and let the reader expand step-by-step calculations, symbol definitions (`terms`), and optional deeper justifications (`why`) inline—or click **放大** / double-click to auto-expand the full derivation inside the Lightbox.
+
+- **Plain Markdown (zero JS / no `<script setup>` needed)**: use a ```` ```math-expand ```` (or alias ```` ```derivation ````) JSON fence (`note`, `why`, `desc`, and `takeaway` all support inline `$...$` KaTeX math):
+
+````markdown
+```math-expand
+{
+  "title": "自然梯度信任域推导",
+  "tex": "\\Delta\\theta^\\star = -\\eta\\,(F + \\lambda I)^{-1} g",
+  "terms": [
+    { "symbol": "F(\\theta)", "name": "Fisher 信息矩阵", "desc": "局部概率分布流形的二阶曲率度量。" },
+    { "symbol": "\\lambda I", "name": "Tikhonov 阻尼", "desc": "防止矩阵奇异并稳定高噪声更新。" }
+  ],
+  "steps": [
+    {
+      "title": "二阶展开 KL 散度约束",
+      "tag": "泰勒近似",
+      "tex": "D_{\\mathrm{KL}}(p_\\theta \\parallel p_{\\theta+\\Delta\\theta}) \\approx \\frac{1}{2}\\Delta\\theta^\\top F(\\theta)\\Delta\\theta",
+      "note": "在 $\\Delta\\theta = 0$ 处零阶项与一阶项均为 $0$，主导曲率即 Fisher 度量 $F(\\theta)$。",
+      "why": "因为 $\\mathbb{E}[\\nabla \\log p_\\theta] = 0$，一阶项自动消去。"
+    }
+  ],
+  "takeaway": "用 $(F+\\lambda I)^{-1}$ 预条件把各方向曲率拉齐后再更新。"
+}
+```
+````
+
+- **Reactive Vue document (`<script setup>` or ```` ```vue ````)**: drop the globally registered `<math-expand>` component directly and bind `:tex`, `:steps`, `:terms`, and `takeaway` to live `computed(...)` refs so intermediate numerical calculations update with sliders.
+
+---
+
 ## Pattern 2: Document-Wide Reactive Vue / MDX (`<script setup>`)
 
 Use when prose numbers, SVG geometry, and reactive `<katex-math>` equations all reflect one live mathematical model (see `examples/interactive-explainer.md` in the MarkInk repository for a complete 2D quadratic valley example comparing GD vs Natural Gradient from a single simulation).

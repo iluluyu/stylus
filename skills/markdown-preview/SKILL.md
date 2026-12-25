@@ -36,8 +36,9 @@ Read `<skill>/references/interactive-authoring.md` for copy-ready Vue, SVG, and 
 ### Syntax & Capabilities
 
 - **Vue 3 / MDX (compiled offline via `@vue/compiler-sfc`, zero CDN)**:
+  - **Expandable formula derivations (`<math-expand>` / ```` ```math-expand ````)**: keep complex formulas compact on the main canvas by default, and expand step-by-step derivations, symbol breakdowns, and "why" details on click or automatically when enlarged in the Lightbox. Use a zero-JS ```` ```math-expand ```` JSON fence in plain Markdown, or reactive `<math-expand :tex="..." :steps="..." :terms="..." />` inside `<script setup>` / ```` ```vue ````.
   - **Isolated SFC widgets (preferred default)**: ```` ```vue ```` fences (`<template>`, `<script setup>`, `<style scoped>`) mount as self-contained micro-apps and never alter `{{ }}` syntax in surrounding Markdown prose. (Use ```` ```vue code ```` for source listing.)
-  - **Document-wide reactive prose**: add `<script setup>` or `vue: true` frontmatter to bind `{{ expr }}`, `v-model`, reactive SVG attributes, and `<katex-math :tex="expr" display />`. Static `$...$` formulas and code blocks remain `v-pre`-protected.
+  - **Document-wide reactive prose**: add `<script setup>` or `vue: true` frontmatter to bind `{{ expr }}`, `v-model`, reactive SVG attributes, `<katex-math :tex="expr" display />`, and `<math-expand ... />`. Static `$...$` formulas and code blocks remain `v-pre`-protected.
 - **SVG & HTML richness**:
   - Raw `<svg viewBox="...">` or ```` ```svg ```` fences render at prose width by default (prefer CSS variables like `var(--text-main)`, `var(--text-muted)`, `var(--accent)`, `var(--border-light)` so custom diagrams adapt cleanly to both light & dark modes).
   - Embed standalone `.html` demos via `![[demo.html|Caption]]` or `![Caption](./demo.html)` (sandboxed with intrinsic height auto-sync, `markink-theme` sync, and offline `srcdoc` bundling), or use ```` ```html-live ```` / ```` ```html-live sandbox ````.

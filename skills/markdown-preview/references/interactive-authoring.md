@@ -1,0 +1,139 @@
+# Interactive & Visual Authoring Guide
+
+Use this reference when turning dense papers, technical specs, proofs, or study notes into fast-to-understand visual canvases in `markdown-preview`.
+
+## Design Principles (Apple-Minimal · KISS · Scientific Honesty)
+
+1. **Content first, chrome invisible**: let diagrams, formulas, and prose sit directly on the clean canvas with generous whitespace in both light and dark modes (prefer CSS tokens like `var(--text-main)`, `var(--text-muted)`, `var(--border-light)`, `var(--bg-subtle)`, and `var(--accent)` over hardcoded light-only hex fills in custom SVGs and Vue widgets). Keep figures, HTML, and Vue aligned with prose by default. Make controls wrap, use responsive SVG viewBoxes, and avoid fixed minimum widths. Only for dense visuals that need extra room, add `wide-block` to the top-level figure’s class list (e.g. `class="figure-block widget-frame wide-block"`). Reserve subtle tinted boxes (`widget-frame`) for truly interactive controls. Use calm neutrals plus one primary accent (`var(--accent)`).
+2. **One model, one source of truth**: interactive controls exist to teach *causality*. Derive every plotted trajectory, displayed metric, step count, and reactive formula from the **exact same calculation**—never hardcode independent heuristic curves that contradict the text. Explicitly label toy models so readers never mistake them for benchmark data.
+3. **Choose the lightest tool that makes the concept click**:
+   - Static comparison → booktabs three-line table or `> [!SUMMARY]` callout.
+   - Structural / architectural flow → crisp ` ```svg ` diagram (explicit `viewBox` with ≥ 16px internal margin) or ` ```mermaid `.
+   - Local interactive explainer (tabs, steppers, calculators) → isolated ` ```vue ` SFC fence (never alters `{{ }}` in the rest of your prose!).
+   - Document-wide linked parameters (prose + SVG + `<katex-math>` updating together) → `<script setup>` in the Markdown document.
+   - Heavy Canvas / WebGL / standalone demo → external `![[widgets/demo.html|Caption]]` (runs in an isolated `sandbox="allow-scripts"` iframe with automatic intrinsic-height resize and offline `srcdoc` export).
+4. **Trust & offline boundaries**:
+   - External `.html` embeds and `html-live sandbox` run in opaque-origin `sandbox="allow-scripts"` iframes and cannot access localhost `/_source` or `/_annotations`.
+   - Vue SFC islands, document-level `<script setup>`, raw inline HTML/SVG, and non-sandbox `html-live` execute directly in the document—use only for trusted notes you author.
+   - Static offline export inlines local JS/CSS/images/fonts/SVG `<image>`/`@import` and emits explicit warnings for missing, remote, or dynamic ES-module imports.
+
+---
+
+## Pattern 1: Isolated ```` ```vue ```` Stepper Widget (Recommended Default)
+
+Self-contained state and scoped CSS; does **not** activate Vue template compilation on surrounding Markdown prose.
+
+````markdown
+```vue
+<template>
+  <div class="stepper">
+    <div class="tabs">
+      <button v-for="(s, i) in stages" :key="i" :class="{ active: step === i }" @click="step = i">
+        {{ i + 1 }}. {{ s.name }}
+      </button>
+    </div>
+    <p class="desc">{{ stages[step].desc }}</p>
+  </div>
+</template>
+
+<script setup>
+import { ref } from 'vue'
+const step = ref(0)
+const stages = [
+  { name: '编码', desc: '将输入序列映射为连续隐状态表示。' },
+  { name: '注意', desc: '通过点积相似度动态分配上下文权重。' },
+  { name: '聚合', desc: '按权重线性组合 Value 向量并输出。' },
+]
+</script>
+
+<style scoped>
+.tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
+.desc { margin: 0; color: var(--text-muted); font-size: 0.94rem; }
+</style>
+```
+````
+
+---
+
+## Pattern 2: Document-Wide Reactive Vue / MDX (`<script setup>`)
+
+Use when prose numbers, SVG geometry, and reactive `<katex-math>` equations all reflect one live mathematical model (see `examples/interactive-explainer.md` in the MarkVu repository for a complete 2D quadratic valley example comparing GD vs Natural Gradient from a single simulation).
+
+```markdown
+<script setup>
+const freq = ref(2)
+const amp = ref(1.0)
+const curve = computed(() =>
+  Array.from({ length: 61 }, (_, i) => {
+    const x = 30 + i * 9
+    const y = 90 - amp.value * 55 * Math.sin((i / 60) * Math.PI * 2 * freq.value)
+    return `${x.toFixed(1)},${y.toFixed(1)}`
+  }).join(' ')
+)
+const tex = computed(() => `y(t) = ${amp.value.toFixed(1)} \\sin(${freq.value} \\cdot 2\\pi t)`)
+</script>
+
+当前波形振幅为 **{{ amp.toFixed(1) }}**，周期数为 **{{ freq }}**：
+
+<katex-math :tex="tex" display />
+
+<div class="figure-block widget-frame" data-visual="widget" data-zoomable="true">
+  <div style="display:flex;gap:20px;flex-wrap:wrap;margin-bottom:10px;font-size:0.86rem">
+    <label>振幅 {{ amp.toFixed(1) }} <input type="range" v-model.number="amp" min="0.2" max="1.2" step="0.1"></label>
+    <label>频率 {{ freq }} <input type="range" v-model.number="freq" min="1" max="5" step="1"></label>
+  </div>
+  <svg viewBox="0 0 600 180" style="width:100%;height:auto">
+    <line x1="30" y1="90" x2="570" y2="90" stroke="#e2e2dd" />
+    <polyline :points="curve" fill="none" stroke="#0071e3" stroke-width="2.4" stroke-linecap="round" />
+  </svg>
+</div>
+```
+
+---
+
+## Pattern 3: Crisp Conceptual SVG Diagram (` ```svg `)
+
+````markdown
+```svg
+<svg viewBox="0 0 720 190" xmlns="http://www.w3.org/2000/svg" font-family="inherit">
+  <defs>
+    <marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 8.5 5 L 1 8.5" fill="none" stroke="#86868b" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+  </defs>
+  <rect x="24" y="55" width="170" height="80" rx="12" fill="#f8f8f6" stroke="#d9d9d4"/>
+  <text x="109" y="91" text-anchor="middle" font-size="14" font-weight="600" fill="#1d1d1f">Markdown 骨架</text>
+  <text x="109" y="113" text-anchor="middle" font-size="12" fill="#6e6e73">结构 · 公式 · 双链</text>
+
+  <line x1="194" y1="95" x2="262" y2="95" stroke="#86868b" stroke-width="1.6" marker-end="url(#arr)"/>
+
+  <rect x="270" y="47" width="180" height="96" rx="12" fill="#eef5ff" stroke="#0071e3" stroke-width="1.3"/>
+  <text x="360" y="89" text-anchor="middle" font-size="14" font-weight="600" fill="#0071e3">SVG · Vue · HTML</text>
+  <text x="360" y="111" text-anchor="middle" font-size="12" fill="#515154">图解 · 交互滑块 · 沙箱</text>
+
+  <line x1="450" y1="95" x2="518" y2="95" stroke="#86868b" stroke-width="1.6" marker-end="url(#arr)"/>
+
+  <rect x="526" y="55" width="170" height="80" rx="12" fill="#f8f8f6" stroke="#d9d9d4"/>
+  <text x="611" y="91" text-anchor="middle" font-size="14" font-weight="600" fill="#1d1d1f">可读化画布</text>
+  <text x="611" y="113" text-anchor="middle" font-size="12" fill="#6e6e73">无截断 · 独立放大</text>
+</svg>
+```
+````
+
+---
+
+## Pattern 4: Sandboxed External HTML Demo
+
+```markdown
+![[widgets/wave-embed.html|相位差实时波动叠加演示]]
+```
+
+- Runs inside `sandbox="allow-scripts"` (opaque origin) with automatic intrinsic-height resize.
+- Opening **放大** promotes the widget into the Top Layer without reloading the iframe—slider and Canvas state remain intact.
+- Exports offline as `srcdoc` with local CSS/JS/images inlined.
+
+---
+
+## Pattern 5: Section-Targeted Bi-Directional Links & Callouts
+
+Write focused notes and cross-link specific sections (`[[research-report#3. 主要指标对比（三线表）|实验结果]]`): hovering or focusing a link reveals that exact target section's summary, and the target page automatically gains a contextual Backlinks entry jumping straight back to the citing section.

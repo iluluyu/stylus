@@ -20,8 +20,8 @@ stylus 帮助科研人员**写清论文、画清方法、讲清研究**。各个
 | [scifig](skills/scifig/) | 出版级矢量科研绘图：Python (matplotlib) 绘制数据图，Typst 绘制方法图与排版拼版，内置自动检查并导出 SVG/PDF/PNG。 | 绘制期刊规格的数据图、算法流程图、方法总览图及多子图拼版。 |
 | [design](skills/design/) | 原生科研构图画布：基于 claude-design (v2.12.1/7db9784)，用 `canvas.json` 与 `.dc.html` 构思方法示意与机理图，通过预编译本地编辑器预览与导出。 | 人机协同绘制论文 Figure 1、系统架构图、机理示意图与流程图。 |
 | [slides](skills/slides/) | 科研演说幻灯片：基于 HTML `deck-stage` 构建清晰叙事的 16:9 演示文稿，支持本地预览与导出为 PDF 或可编辑 PPTX。 | 制作组会报告、学术会议演讲、学位答辩幻灯片及课件。 |
-| [markdown-preview](skills/markdown-preview/) | 离线科研 Markdown 与图集预览：浅色学术排版、三线表、构建期 KaTeX 公式、多页目录与反向链接、Mermaid/图表、图片热刷新及本地批注回复。 | 本地网页预览实验报告、论文笔记、科研图片集、批注审阅及导出单文件离线 HTML。 |
-| [tex-preview](skills/tex-preview/) | 本地 LaTeX 论文审阅预览：PDF 与 TeX 双向跳转、选词/选段/框选批注、聚焦源码上下文与 Agent 回复。 | 在浏览器中对多文件 LaTeX 论文进行多轮审阅与修改。 |
+| [markdown-preview](skills/markdown-preview/) | 离线交互式 Markdown 可视化画布与审阅指南（由独立软件 [MarkVu](https://github.com/iluluyu/markvu) 驱动）：Vue 3 / SVG / HTML 交互解释器、明暗主题、KaTeX、三线表、双链与本地批注。 | 编写易懂的实验报告、交互式论文笔记、科研图集，或在浏览器中批注审阅与导出单文件离线 HTML。 |
+| [tex-preview](skills/tex-preview/) | 本地 LaTeX 论文多轮审阅工作流（由独立软件 [TeXV](https://github.com/iluluyu/texv) 驱动）：PDF 与 TeX 双向 SyncTeX 跳转、明暗主题、框选/手绘批注与 Agent 源码回复。 | 在浏览器中对多文件 LaTeX 论文进行多轮审阅与批量修订。 |
 
 ## Design 系列工作区
 
@@ -43,13 +43,13 @@ your-project/
 **多论文联合审阅**：将多篇主文件（及 Markdown 文件或目录）传给同一个预览命令。返回的网址直接打开第一篇，点击左上角标题即可在同一标签页切换（其余篇目在首次选中时编译或渲染）；相互引用的 Markdown 笔记请直接传入目录。安装好依赖与 TeX 宏包后可全程离线运行。
 
 ```bash
-node skills/tex-preview/scripts/preview.mjs paper-a/main.tex paper-b/main.tex notes/ --detach
+texv paper-a/main.tex paper-b/main.tex notes/ --detach
 ```
 
 **异步审阅流程**：
 1. 浏览器保存批注后，变更写入独立的裸仓库 `designs/rev/history.git` 并更新 `index.json`（可通过 `git --git-dir=designs/rev/history.git log --all --oneline` 查看历史）。
-2. 隔段时间或新开会话后，Agent 通过 `--list`（或读取 `designs/rev/index.json` 与 `designs/ROADMAP.md`）直接定位待处理批注与关联画布。
-3. Agent 用 `--annotations --brief --status open` 拉取待办，集中修改文档与画布，统一验证后 `--reply` 并更新 `designs/ROADMAP.md`。
+2. 隔段时间或新开会话后，Agent 通过 `markvu review list` / `texv review list`（或读取 `designs/rev/index.json` 与 `designs/ROADMAP.md`）直接定位待处理批注与关联画布。
+3. Agent 用 `review annotations --brief --status open` 拉取待办，集中修改文档与画布，统一验证后 `review reply` 并更新 `designs/ROADMAP.md`。
 
 ## 安装指南
 
@@ -125,17 +125,13 @@ npx degit iluluyu/stylus/skills/math-writing ~/.agents/skills/math-writing
   npm exec --prefix skills/slides/agents/gen-pptx -- playwright install chromium
   npm run build --prefix skills/slides/agents/gen-pptx
   ```
-- **markdown-preview**：需要 Node.js 22.18+；持久批注还需要 Git。安装离线依赖后可直接由智能体后台拉起实时预览或导出单文件 HTML：
+- **markdown-preview / tex-preview**：纯文本创作与审阅技能，运行时分别由独立 npm 软件 [MarkVu](https://github.com/iluluyu/markvu)（`markvu`，需 Node.js 22.18+，批注需 Git）与 [TeXV](https://github.com/iluluyu/texv)（`texv`，另需 `latexmk`、`synctex` 及 TeX 引擎）提供：
   ```bash
-  npm ci --prefix skills/markdown-preview
-  node skills/markdown-preview/scripts/preview.mjs skills/markdown-preview/examples/research-report.md --detach
+  npm install -g markvu texv
+  markvu notes/ --detach
+  texv paper/main.tex --detach
   ```
-- **tex-preview**：需要 Node.js 22.18+、Git、`latexmk`、`synctex` 及项目所需的 TeX 引擎。安装依赖后可启动本地 PDF/TeX 审阅：
-  ```bash
-  npm ci --prefix skills/tex-preview
-  node skills/tex-preview/scripts/preview.mjs skills/tex-preview/examples/paper/main.tex --detach
-  ```
-  完整参数与批注处理命令见 [tex-preview SKILL.md](skills/tex-preview/SKILL.md)。
+  也可无需全局安装直接通过 `npx -y markvu` / `npx -y texv` 运行。完整参数与批注处理命令见 [markdown-preview SKILL.md](skills/markdown-preview/SKILL.md) 与 [tex-preview SKILL.md](skills/tex-preview/SKILL.md)。
 
 ## 内容来源
 

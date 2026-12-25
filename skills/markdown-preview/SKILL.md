@@ -1,69 +1,79 @@
 ---
 name: markdown-preview
-description: Preview local Markdown notes and scientific figures in a browser or export offline HTML (KaTeX, booktabs tables, Mermaid, charts). Supports linked multi-page docs, outlines, backlinks, live reload, and persistent text, insertion-point, and drawing annotations with Agent replies. Use for reviewing research notes, reports, and interactive writing feedback.
+description: Author and preview offline-first interactive visual knowledge canvases for Markdown, HTML, SVG, and Vue 3 explainers via MarkVu (KaTeX math, booktabs tables, Mermaid, Chart.js, callouts, bi-directional wiki links, Apple-minimal light & dark modes, non-reflow anchored zoom, visual lightbox, source editing, and persistent Git annotations with Agent replies).
 license: MIT
 metadata:
   author: iluluyu
-  version: "0.2.0"
+  version: "0.4.0"
 ---
 
-# Markdown Preview
+# Markdown Preview (powered by MarkVu)
 
-`<skill>` is this skill's directory. Runs fully offline from `<skill>/node_modules` (requires Node.js 22.18+; persistent reviews also require Git). Handle setup, launch, and verification yourself—do not ask the user to run CLI commands.
+`<skill>` is this skill's directory. The rendering and review engine runs in the standalone **MarkVu** CLI ([iluluyu/markvu](https://github.com/iluluyu/markvu), npm package `markvu`, requires Node.js 22.18+; persistent reviews also require Git). Handle setup, launch, and verification yourself—do not ask the user to run CLI commands.
+
+**Core purpose**: Make complex ideas effortless for humans to understand at a glance. Use **Markdown as the clean narrative skeleton**, and enrich it with **SVG diagrams, reactive Vue 3 / MDX widgets, sandboxed HTML demos, KaTeX math, callouts, and bi-directional linked notes**—keeping visuals calm, Apple-minimal, content-first (KISS), and legible in both light and dark modes.
 
 ## Launch & Export
 
-1. **Install dependencies once** if `<skill>/node_modules` is missing:
+1. **Ensure `markvu` is available** (`command -v markvu`). If missing, install globally via `npm install -g markvu` (or run one-off with `npx -y markvu ...`).
+2. **Start detached live preview** or **build standalone offline HTML**:
    ```bash
-   npm ci --prefix <skill>
+   markvu <file.md | file.html | image | dir>... --detach [--root <dir>] [--port <n>] [--theme auto|light|dark]
+   markvu build <file.md | file.html | image | dir>... -o <output.html> [--root <dir>] [--theme auto|light|dark]
    ```
-2. **Start detached live preview** or **export standalone offline HTML**:
-   ```bash
-   node <skill>/scripts/preview.mjs <file.md | image | dir>... --detach [--root <dir>] [--port <n>]
-   node <skill>/scripts/preview.mjs <file.md | dir>... --out <output.html> [--root <dir>]
-   ```
-   - Accepts single/multiple `.md` or image files (`.svg`/`.png`/`.jpg`/`.webp`/`.gif`) or directories; watches `.md` files and referenced local figures for live reload; auto-picks a free port if `4321` is occupied.
-   - Pass `--root <dir>` when relative image or note links point above the input directory (e.g. `../figures/fig1.png`).
-   - Prints `{ "url", "pid", "files", "root", "annotationsDir" }` as JSON. Return the clickable `url` (and `.html` path if exported) and leave the server running unless asked to stop (`kill <pid>`).
-   - **State directory (`annotationsDir`)**: defaults to `designs/rev/` (shared with `tex-preview` via `designs/rev/history.git` and `designs/rev/index.json`). With `--annotations-dir <dir>`, history is stored at `<dir>/history.git`.
-   - **Annotation history**: saves, replies, and deletions commit to a per-document ref (`historyRef` from `--list`) in the bare Git repository `history.git`. Inspect revisions with `git --git-dir=designs/rev/history.git log --oneline <historyRef>` and `git --git-dir=designs/rev/history.git show <commit>:annotations.json`. Deleting a thread removes it from the live queue while preserving earlier commits.
+   - Accepts `.md`, `.html`, image files (`.svg`/`.png`/`.jpg`/`.webp`/`.gif`), or directories; watches `.md`, referenced local images, embedded `.html` widgets, and local CSS/JS/SVG assets for live reload; auto-picks a free port if `4321` is occupied.
+   - Pass `--root <dir>` when relative image, embed, or note links point above the input directory.
+   - Prints `{ "url", "pid", "files", "root", "annotationsDir" }` as JSON. `markvu build` reports `{ "out" }` (plus `"warnings"` if remote, missing, or dynamic ES-module assets could not be statically inlined).
+   - **State directory (`annotationsDir`)**: defaults to `designs/rev/` (shared with `texv` via `designs/rev/history.git` and `designs/rev/index.json`).
 
-## Keep several papers open
+## Authoring for Fast Human Comprehension
 
-For a linked set of Markdown documents, pass the directory to `preview.mjs` and use the document picker. For independent papers or mixed formats, use the sibling TeX skill's launcher:
+Read `<skill>/references/interactive-authoring.md` for copy-ready Vue, SVG, and HTML patterns. Follow two non-negotiable authoring rules:
 
-```sh
-node <skill>/../tex-preview/scripts/preview.mjs notes/ report.md paper/main.tex --detach
+1. **Honest models**: interactive controls exist to explain *causality*. Every curve, displayed number, step count, and reactive formula must come from the **same underlying calculation**; explicitly label toy/illustrative models so they are never mistaken for real experimental results.
+2. **Trust boundary**: Vue SFC islands (isolated state, **not** a security sandbox), document-level Vue, raw HTML/SVG, and inline `html-live` fragments execute JavaScript inside the preview document. External `.html` embeds (`![[demo.html]]`), CLI `.html` pages, and `html-live sandbox` run inside opaque-origin `sandbox="allow-scripts"` iframes with `postMessage` auto-height. Only preview trusted Markdown.
+
+### Syntax & Capabilities
+
+- **Vue 3 / MDX (compiled offline via `@vue/compiler-sfc`, zero CDN)**:
+  - **Isolated SFC widgets (preferred default)**: ```` ```vue ```` fences (`<template>`, `<script setup>`, `<style scoped>`) mount as self-contained micro-apps and never alter `{{ }}` syntax in surrounding Markdown prose. (Use ```` ```vue code ```` for source listing.)
+  - **Document-wide reactive prose**: add `<script setup>` or `vue: true` frontmatter to bind `{{ expr }}`, `v-model`, reactive SVG attributes, and `<katex-math :tex="expr" display />`. Static `$...$` formulas and code blocks remain `v-pre`-protected.
+- **SVG & HTML richness**:
+  - Raw `<svg viewBox="...">` or ```` ```svg ```` fences render at prose width by default (prefer CSS variables like `var(--text-main)`, `var(--text-muted)`, `var(--accent)`, `var(--border-light)` so custom diagrams adapt cleanly to both light & dark modes).
+  - Embed standalone `.html` demos via `![[demo.html|Caption]]` or `![Caption](./demo.html)` (sandboxed with intrinsic height auto-sync, `markvu-theme` sync, and offline `srcdoc` bundling), or use ```` ```html-live ```` / ```` ```html-live sandbox ````.
+- **Scannable structure, math & bi-directional notes**:
+  - **Callouts**: `> [!SUMMARY]`, `> [!TIP]`, `> [!NOTE]`, `> [!IMPORTANT]`, `> [!WARNING]`, `> [!QUESTION]`.
+  - **Progressive disclosure**: `<details><summary>展开推导</summary>...</details>`.
+  - **Math, tables, Mermaid & charts**: build-time KaTeX (`$...$`, `$$...$$`, `\begin{align}...\end{align}` — escape literal pipes `\|` in GFM tables); booktabs three-line tables; ```` ```mermaid ```` (auto-unclipped and live light/dark re-themed); ```` ```chart ```` (Chart.js JSON with adaptive theme colors).
+  - **Bi-directional linked notes**: pass a directory or multiple `.md` files; `[[Note#Heading|Label]]` and relative `.md` links provide hover peek cards, collapsible sidebar relations (`双向`/`反链`/`出链`), and contextual footer backlinks.
+
+## Canvas Reading, Theme, Copy & Editing
+
+- **Adaptive Light & Dark Mode**: press `D` or click the top-right theme button / `···` menu (`自动 / 浅色 / 深色`) for calm Apple-minimal light & dark themes. Printing always uses clean light paper.
+- **Non-reflow anchored canvas & lightbox**: prose and visuals share a centered reading column (use `.wide-block` only when extra width is needed). Zoom geometrically (`-`/`=`/`0`, pinch, `Space`+drag pan), or click expand / double-click any figure, formula, or interactive widget for the independent Top-Layer lightbox (`10%–800%`).
+- **Smart Markdown copy & restrained editing**: **复制 MD** copies raw Markdown; normal `⌘/Ctrl+C` restores LaTeX `$...$` and `[[wiki-links]]`. Press `⌘/Ctrl+E` for split-screen source editing with revision-locked atomic saves.
+
+## Keep Several Papers Open
+
+For linked Markdown notes, pass the directory to `markvu`. For mixed TeX + Markdown formats, launch via `texv`:
+
+```bash
+texv paper/main.tex notes/ report.md --detach
 ```
-
-The returned URL opens the first entry; click its title at the top left to switch papers in the same tab, or use the adjacent document picker for linked Markdown directories. `kill <pid>` stops all previews. Saved annotations persist across restarts when reopened with the same inputs and `--root`. Local figures, fonts, and scripts work offline once dependencies are installed.
-
-## Authoring & Syntax Notes
-
-- **Multi-page & links**: pass multiple `.md` files or a directory; supports relative Markdown links and wiki links (`[[report#Results|See results]]`, resolved relative → `--root` → unique title/basename) with auto outlines and backlinks (also work in standalone HTML).
-- **Math (build-time KaTeX)**: `$...$`, `\(...\)`, `$$...$$`, `\[...\]`, and `\begin{equation|align|gather|cases|...}...\end{...}`. Inside GFM table cells, escape literal pipes as `\|` (e.g. `$\langle \psi \| \phi \rangle$`).
-- **Tables, diagrams & charts**: GFM pipe tables render as booktabs three-line tables; ```` ```mermaid ```` renders offline; ```` ```chart ```` accepts full Chart.js JSON or shorthand:
-  `{"type":"line","title":"Loss","labels":["0","50"],"xLabel":"Step","yLabel":"Loss","series":[{"name":"Ours","data":[0.42,0.02]}]}`.
 
 ## Annotations & Agent Handoff
 
-In live preview, select text → **批注** (quote), choose **添加插入点** and click a character gap, or open **绘图**. **铅笔** (`P`) draws a freehand stroke on one paragraph or figure; **钢笔** (`Shift+P`) places Bezier nodes on that same target (drag a node for tangents, `Enter` or double-click to finish, `Esc` to cancel). Leave the comment blank and click **保存笔迹** to save only the mark, or add a comment and click **保存批注**. Notes persist in `annotationsDir` and update `designs/rev/index.json`.
+Reuse the launch inputs, `--root` and any `--annotations-dir` for annotations and replies. Locate default storage via the returned `annotationsDir`; `designs/rev` may belong to an ancestor of the source directory.
 
-**橡皮擦** (`E`) removes Pencil annotations on sweep (prompting when a note has comments or replies); **删除 → 确认删除** removes any annotation and its replies from the page and Agent queue.
-
-Use **阅读** (`R`) to hide annotation chrome for reading. Zoom text and SVG figures via pinch, Ctrl/⌘+scroll, **更多操作 → 正文缩放**, or `-` / `=` / `0`. Standalone HTML supports reading and zoom; use the live server for persistent reviews.
-
-Discover active entries via `--list` (and check `designs/ROADMAP.md` for linked canvases), then read and reply with the entry's `--root` / `--annotations-dir`:
+In live preview, select text → **批注**, choose **添加插入点**, or open **绘图** (**铅笔** `P`, **钢笔** `Shift+P`, **橡皮擦** `E`). Saves, replies, and deletions commit to per-document refs in `designs/rev/history.git` and update `designs/rev/index.json`.
 
 ```bash
-node <skill>/scripts/preview.mjs --list [dir]
-node <skill>/scripts/preview.mjs <inputs...> --annotations [--brief] [--status open|replied] [--since <ISO-time>]
-node <skill>/scripts/preview.mjs <inputs...> --reply <annotation-id> 'Concise answer or edit summary.'
+markvu review list [dir]
+markvu review annotations <inputs...> [--brief] [--status open|replied] [--since <ISO-time>]
+markvu review reply <inputs...> <annotation-id> 'Concise answer or edit summary.'
 ```
 
-- **Explanatory notes**: if a note asks *why*, explain the passage and include a short before/after example in the reply; edit the source only when requested.
-- **Batch edits**: pull `--annotations --brief --status open` first to triage text vs. canvas updates (`designs/ROADMAP.md`). For multiple notes in one file, read all target contexts first and edit bottom-to-top to avoid line drift.
-- **Stale locations**: when `location` is `null` (block changed or became ambiguous), re-locate using stored `quote` and `original` section rather than stale line numbers.
-- **Drawing notes**: the brief queue identifies the target (block, image, diagram or chart). Full `--annotations` includes the Markdown snippet, normalized stroke coordinates and an SVG of the stroke. New drawings record `tool: pencil` or `tool: pen`; older ink records are Pencil. If the block has changed, compare the saved snippet with the current file before editing.
-- **Insertion points**: locate the exact Markdown gap via source line range + `caret.before`/`caret.after` (`caret.offset` counts UTF-16 units in *rendered* block text, not raw Markdown columns; older points report `insertAfterLine`). Preserve inline Markdown and paragraph structure when inserting standalone figures.
-- **Scope & reply**: confirm intended edit scope against the user's request before modifying files. Verify the updated preview, reply concisely, and update `designs/ROADMAP.md` if figures changed. Keep preview commands, `designs/rev/`, and `designs/ROADMAP.md` pointers out of the host project's `docs/`, `README.md`, or `AGENTS.md`.
+- **Explanatory notes**: if a note asks *why*, explain the passage and include a short before/after example; edit source only when requested.
+- **Batch edits**: pull `markvu review annotations <inputs...> --brief --status open` first; read all target contexts and edit bottom-to-top to avoid line drift. When `location` is `null`, re-locate using stored `quote` and `original` section.
+- **Drawing & insertion notes**: full `markvu review annotations` includes Markdown snippet, normalized stroke coordinates + SVG (`tool: pencil|pen`), and `caret.before`/`caret.after` (rendered-block UTF-16 offset). Preserve Markdown structure when inserting figures.
+- **Scope & hygiene**: confirm edit scope against the user's request, verify the updated preview, reply concisely, and keep preview commands, `designs/rev/`, and `designs/ROADMAP.md` pointers out of the host project's `docs/`, `README.md`, or `AGENTS.md`.

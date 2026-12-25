@@ -24,7 +24,7 @@ metadata:
    - Accepts `.md`, `.html`, image files (`.svg`/`.png`/`.jpg`/`.webp`/`.gif`), or directories; watches `.md`, referenced local images, embedded `.html` widgets, and local CSS/JS/SVG assets for live reload; auto-picks a free port if `4321` is occupied.
    - Pass `--root <dir>` when relative image, embed, or note links point above the input directory.
    - Prints `{ "url", "pid", "files", "root", "annotationsDir" }` as JSON. `markink build` reports `{ "out" }` (plus `"warnings"` if remote, missing, or dynamic ES-module assets could not be statically inlined).
-   - **State directory (`annotationsDir`)**: defaults to `designs/rev/` (shared with `texv` via `designs/rev/history.git` and `designs/rev/index.json`).
+   - **State directory (`annotationsDir`)**: defaults to `designs/rev/` (shared with `texink` via `designs/rev/history.git` and `designs/rev/index.json`).
 
 ## Authoring for Fast Human Comprehension
 
@@ -55,10 +55,10 @@ Read `<skill>/references/interactive-authoring.md` for copy-ready Vue, SVG, and 
 
 ## Keep Several Papers Open
 
-For linked Markdown notes, pass the directory to `markink`. For mixed TeX + Markdown formats, launch via `texv`:
+For linked Markdown notes, pass the directory to `markink`. For mixed TeX + Markdown formats, launch via `texink`:
 
 ```bash
-texv paper/main.tex notes/ report.md --detach
+texink paper/main.tex notes/ report.md --detach
 ```
 
 ## Annotations & Agent Handoff

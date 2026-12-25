@@ -21,7 +21,7 @@ stylus helps researchers **write clearly, draw clearly, and present clearly**. E
 | [design](skills/design/) | Native scientific canvas: based on claude-design (v2.12.1/7db9784), creating method overviews and mechanisms via `canvas.json` and `.dc.html` with a prebuilt local editor. | Collaboratively drafting paper Figure 1, architecture diagrams, mechanisms, and flowcharts. |
 | [slides](skills/slides/) | Research presentations: narrative-driven 16:9 slide decks using HTML `deck-stage`, with local browser preview and export to PDF or editable PPTX. | Building lab meeting updates, conference talks, defense presentations, and lecture decks. |
 | [markdown-preview](skills/markdown-preview/) | Offline interactive Markdown visual canvas & review skill (powered by standalone [MarkInk](https://github.com/iluluyu/markink)): Vue 3 / SVG / HTML explainers, light & dark modes, KaTeX, booktabs tables, bi-directional links, and local annotations. | Authoring clear reports, interactive research notes, and figure galleries, annotating in-browser, or exporting single-file offline HTML. |
-| [tex-preview](skills/tex-preview/) | Local LaTeX manuscript review skill (powered by standalone [TeXV](https://github.com/iluluyu/texv)): PDF ↔ TeX two-way SyncTeX navigation, light & dark modes, box/ink annotations, and Agent replies. | Reviewing and revising multi-file LaTeX manuscripts in a browser. |
+| [tex-preview](skills/tex-preview/) | Local LaTeX manuscript review skill (powered by standalone [TeXInk](https://github.com/iluluyu/texink)): PDF ↔ TeX two-way SyncTeX navigation, light & dark modes, box/ink annotations, and Agent replies. | Reviewing and revising multi-file LaTeX manuscripts in a browser. |
 
 ## Design Series Workspace
 
@@ -43,12 +43,12 @@ your-project/
 **Multi-paper workspace**: pass multiple main files (and Markdown files or directories) to one command. The returned URL opens the first entry; click its title at the top left to switch papers in the same tab (other entries build or render on first open). Pass a directory for linked Markdown notes. Runs offline once dependencies and TeX packages are installed.
 
 ```bash
-texv paper-a/main.tex paper-b/main.tex notes/ --detach
+texink paper-a/main.tex paper-b/main.tex notes/ --detach
 ```
 
 **Async review loop**:
 1. Save a note in the browser; changes commit to the isolated bare repo `designs/rev/history.git` and update `index.json` (inspect with `git --git-dir=designs/rev/history.git log --all --oneline`).
-2. Later or in a new session, the Agent runs `markink review list` / `texv review list` (or reads `designs/rev/index.json` and `designs/ROADMAP.md`) to locate pending reviews and linked canvases.
+2. Later or in a new session, the Agent runs `markink review list` / `texink review list` (or reads `designs/rev/index.json` and `designs/ROADMAP.md`) to locate pending reviews and linked canvases.
 3. The Agent pulls `review annotations --brief --status open`, applies edits across docs and canvases, verifies once, replies via `review reply`, and updates `designs/ROADMAP.md`.
 
 ## Installation
@@ -125,13 +125,13 @@ Each skill declares its own runtime requirements:
   npm exec --prefix skills/slides/agents/gen-pptx -- playwright install chromium
   npm run build --prefix skills/slides/agents/gen-pptx
   ```
-- **markdown-preview / tex-preview**: Lightweight authoring & review skills backed by standalone npm CLIs [MarkInk](https://github.com/iluluyu/markink) (`markink`, requires Node.js 22.18+; Git for persistent reviews) and [TeXV](https://github.com/iluluyu/texv) (`texv`, also requires `latexmk`, `synctex`, and your TeX engine):
+- **markdown-preview / tex-preview**: Lightweight authoring & review skills backed by standalone npm CLIs [MarkInk](https://github.com/iluluyu/markink) (`markink`, requires Node.js 22.18+; Git for persistent reviews) and [TeXInk](https://github.com/iluluyu/texink) (`texink`, also requires `latexmk`, `synctex`, and your TeX engine):
   ```bash
-  npm install -g markink texv
+  npm install -g markink texink
   markink notes/ --detach
-  texv paper/main.tex --detach
+  texink paper/main.tex --detach
   ```
-  You can also invoke either CLI without global installation via `npx -y markink` or `npx -y texv`. See [markdown-preview SKILL.md](skills/markdown-preview/SKILL.md) and [tex-preview SKILL.md](skills/tex-preview/SKILL.md) for all flags and review workflows.
+  You can also invoke either CLI without global installation via `npx -y markink` or `npx -y texink`. See [markdown-preview SKILL.md](skills/markdown-preview/SKILL.md) and [tex-preview SKILL.md](skills/tex-preview/SKILL.md) for all flags and review workflows.
 
 ## Sources & Credits
 

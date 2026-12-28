@@ -1,0 +1,101 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 468" width="960" height="468" role="img" aria-label="stylus 9 orthogonal skills layering and cross-tool artifact architecture">
+<defs>
+  <marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+    <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#64748B"/>
+  </marker>
+  <marker id="arr-amber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+    <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#C65322"/>
+  </marker>
+  <marker id="arr-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+    <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#1A5FA0"/>
+  </marker>
+</defs>
+<rect x="1.5" y="1.5" width="957" height="465" rx="16" fill="#F8FAFC" stroke="#DCE4EE" stroke-width="1.5"/>
+<text x="26" y="36" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', Helvetica, Arial, sans-serif" font-size="16" font-weight="700" fill="#0F172A">stylus · 9 Orthogonal Skills &amp; Cross-Tool Artifact Flow</text>
+<text x="934" y="36" text-anchor="end" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', Helvetica, Arial, sans-serif" font-size="12" font-weight="500" fill="#64748B">Agent Skills Spec  ·  On-Demand Loading  ·  SVG-First</text>
+<rect x="24" y="58" width="292" height="282" rx="12" fill="#FFFFFF" stroke="#BFD8F2" stroke-width="1.25"/>
+<path d="M 24.75 98 L 24.75 69 A 11 11 0 0 1 35 58.75 L 305 58.75 A 11 11 0 0 1 315.25 69 L 315.25 98 Z" fill="#EAF3FC"/>
+<line x1="25" y1="98" x2="315" y2="98" stroke="#BFD8F2" stroke-width="1"/>
+<text x="38" y="83" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', Helvetica, Arial, sans-serif" font-size="13.5" font-weight="700" fill="#1A5FA0">Writing &amp; Manuscript</text>
+<rect x="206" y="68" width="98" height="20" rx="10" fill="#DCEBFA"/>
+<text x="255" y="82" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', Helvetica, Arial, sans-serif" font-size="10.5" font-weight="600" fill="#1A5FA0">Zero-Dep Rules</text>
+<rect x="36" y="108" width="268" height="49" rx="8" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="1"/>
+<circle cx="48" cy="125" r="3" fill="#1A5FA0"/>
+<text x="57" y="129" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="12" font-weight="700" fill="#0F172A">qpaper</text>
+<text x="48" y="147" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', Helvetica, Arial, sans-serif" font-size="11.2" fill="#334155">LaTeX / REVTeX macros, typed labels &amp; refs</text>
+<rect x="36" y="165" width="268" height="49" rx="8" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="1"/>
+<circle cx="48" cy="182" r="3" fill="#1A5FA0"/>
+<text x="57" y="186" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="12" font-weight="700" fill="#0F172A">scientific-paper-writing</text>
+<text x="48" y="204" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', Helvetica, Arial, sans-serif" font-size="11.2" fill="#334155">Journal narrative flow · Fast / Learn modes</text>
+<rect x="36" y="222" width="268" height="49" rx="8" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="1"/>
+<circle cx="48" cy="239" r="3" fill="#1A5FA0"/>
+<text x="57" y="243" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="12" font-weight="700" fill="#0F172A">math-writing</text>
+<text x="48" y="261" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', Helvetica, Arial, sans-serif" font-size="11.2" fill="#334155">Proof prose, equation grammar &amp; Four-C</text>
+<rect x="36" y="279" width="268" height="49" rx="8" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="1"/>
+<circle cx="48" cy="296" r="3" fill="#1A5FA0"/>
+<text x="57" y="300" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="12" font-weight="700" fill="#0F172A">clear-writing</text>
+<text x="48" y="318" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', Helvetica, Arial, sans-serif" font-size="11.2" fill="#334155">Clear EN/ZH technical prose · Anti-AI filler</text>
+<rect x="334" y="58" width="292" height="282" rx="12" fill="#FFFFFF" stroke="#F3C9B3" stroke-width="1.25"/>
+<path d="M 334.75 98 L 334.75 69 A 11 11 0 0 1 345 58.75 L 615 58.75 A 11 11 0 0 1 625.25 69 L 625.25 98 Z" fill="#FDF0E9"/>
+<line x1="335" y1="98" x2="625" y2="98" stroke="#F3C9B3" stroke-width="1"/>
+<text x="348" y="83" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', Helvetica, Arial, sans-serif" font-size="13.5" font-weight="700" fill="#C65322">Design, Figures &amp; Slides</text>
+<rect x="516" y="68" width="98" height="20" rx="10" fill="#FCE3D5"/>
+<text x="565" y="82" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', Helvetica, Arial, sans-serif" font-size="10.5" font-weight="600" fill="#C65322">SVG-First Vector</text>
+<rect x="346" y="108" width="268" height="66" rx="8" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="1"/>
+<circle cx="358" cy="125" r="3" fill="#C65322"/>
+<text x="367" y="129" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="12" font-weight="700" fill="#0F172A">design</text>
+<text x="358" y="148" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', Helvetica, Arial, sans-serif" font-size="11.5" font-weight="600" fill="#334155">General visual &amp; infinite canvas</text>
+<text x="358" y="164" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', Helvetica, Arial, sans-serif" font-size="10.8" fill="#64748B">Open Artifacts · canvas.json + .dc.html</text>
+<rect x="346" y="185" width="268" height="66" rx="8" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="1"/>
+<circle cx="358" cy="202" r="3" fill="#C65322"/>
+<text x="367" y="206" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="12" font-weight="700" fill="#0F172A">scifig</text>
+<text x="358" y="225" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', Helvetica, Arial, sans-serif" font-size="11.5" font-weight="600" fill="#334155">Publication scientific figure compiler</text>
+<text x="358" y="241" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', Helvetica, Arial, sans-serif" font-size="10.8" fill="#64748B">Python + Typst → pure-vector .svg / .pdf</text>
+<rect x="346" y="262" width="268" height="66" rx="8" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="1"/>
+<circle cx="358" cy="279" r="3" fill="#C65322"/>
+<text x="367" y="283" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="12" font-weight="700" fill="#0F172A">slides</text>
+<text x="358" y="302" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', Helvetica, Arial, sans-serif" font-size="11.5" font-weight="600" fill="#334155">Presentation decks &amp; visual editor</text>
+<text x="358" y="318" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', Helvetica, Arial, sans-serif" font-size="10.8" fill="#64748B">Open Artifacts · deck.json → HTML / PDF / PPTX</text>
+<rect x="644" y="58" width="292" height="282" rx="12" fill="#FFFFFF" stroke="#B2E3D8" stroke-width="1.25"/>
+<path d="M 644.75 98 L 644.75 69 A 11 11 0 0 1 655 58.75 L 925 58.75 A 11 11 0 0 1 935.25 69 L 935.25 98 Z" fill="#E7F7F3"/>
+<line x1="645" y1="98" x2="935" y2="98" stroke="#B2E3D8" stroke-width="1"/>
+<text x="658" y="83" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', Helvetica, Arial, sans-serif" font-size="13.5" font-weight="700" fill="#0E7C66">Preview &amp; Review Desk</text>
+<rect x="826" y="68" width="98" height="20" rx="10" fill="#D2F1E9"/>
+<text x="875" y="82" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', Helvetica, Arial, sans-serif" font-size="10.5" font-weight="600" fill="#0E7C66">Offline + Live SSE</text>
+<rect x="656" y="108" width="268" height="66" rx="8" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="1"/>
+<circle cx="668" cy="125" r="3" fill="#0E7C66"/>
+<text x="677" y="129" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="12" font-weight="700" fill="#0F172A">markdown-preview</text>
+<text x="668" y="148" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', Helvetica, Arial, sans-serif" font-size="11.5" font-weight="600" fill="#334155">Offline interactive visual canvas</text>
+<text x="668" y="164" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', Helvetica, Arial, sans-serif" font-size="10.8" fill="#64748B">MarkInk · Vue 3 / math-expand / theme SVG</text>
+<rect x="656" y="185" width="268" height="66" rx="8" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="1"/>
+<circle cx="668" cy="202" r="3" fill="#0E7C66"/>
+<text x="677" y="206" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="12" font-weight="700" fill="#0F172A">tex-preview</text>
+<text x="668" y="225" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', Helvetica, Arial, sans-serif" font-size="11.5" font-weight="600" fill="#334155">PDF ↔ TeX SyncTeX review desk</text>
+<text x="668" y="241" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', Helvetica, Arial, sans-serif" font-size="10.8" fill="#64748B">TeXInk · two-way jump / dark paper / ink</text>
+<rect x="656" y="262" width="268" height="66" rx="8" fill="#F3FCFA" stroke="#B2E3D8" stroke-width="1" stroke-dasharray="4 3"/>
+<text x="668" y="283" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="11.2" font-weight="700" fill="#0E7C66">texink a.tex b.tex notes/</text>
+<text x="668" y="302" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', Helvetica, Arial, sans-serif" font-size="11.5" font-weight="600" fill="#334155">Multi-paper &amp; Markdown in one tab</text>
+<text x="668" y="318" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', Helvetica, Arial, sans-serif" font-size="10.8" fill="#64748B">On-demand build · works fully offline</text>
+<path d="M 416 340 L 416 365 L 170 365 L 170 343" fill="none" stroke="#C65322" stroke-width="1.4" marker-end="url(#arr-amber)"/>
+<rect x="232" y="355" width="122" height="20" rx="10" fill="#FDF0E9" stroke="#F3C9B3" stroke-width="1"/>
+<text x="293" y="369" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', Helvetica, Arial, sans-serif" font-size="10.5" font-weight="600" fill="#C65322">Vector .pdf figures</text>
+<path d="M 532 340 L 532 365 L 778 365 L 778 343" fill="none" stroke="#C65322" stroke-width="1.4" marker-end="url(#arr-amber)"/>
+<rect x="581" y="355" width="148" height="20" rx="10" fill="#FDF0E9" stroke="#F3C9B3" stroke-width="1"/>
+<text x="655" y="369" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', Helvetica, Arial, sans-serif" font-size="10.5" font-weight="600" fill="#C65322">Unpacked .svg reuse</text>
+<line x1="92" y1="340" x2="92" y2="395" stroke="#94A3B8" stroke-width="1.3" stroke-dasharray="3.5 3" marker-end="url(#arr)"/>
+<line x1="474" y1="340" x2="474" y2="395" stroke="#94A3B8" stroke-width="1.3" stroke-dasharray="3.5 3" marker-end="url(#arr)"/>
+<line x1="862" y1="340" x2="862" y2="395" stroke="#94A3B8" stroke-width="1.3" stroke-dasharray="3.5 3" marker-end="url(#arr)"/>
+<rect x="24" y="398" width="912" height="54" rx="11" fill="#EFF4F9" stroke="#CBD5E1" stroke-width="1.25"/>
+<rect x="38" y="413" width="74" height="24" rx="6" fill="#D2F1E9" stroke="#B2E3D8" stroke-width="1"/>
+<text x="75" y="429" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="12" font-weight="700" fill="#0E7C66">designs/</text>
+<text x="122" y="429" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', Helvetica, Arial, sans-serif" font-size="12.5" font-weight="700" fill="#0F172A">Shared Workspace</text>
+<rect x="242" y="406" width="202" height="38" rx="8" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1"/>
+<text x="254" y="422" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="11" font-weight="700" fill="#0F172A">ROADMAP.md</text>
+<text x="254" y="437" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', Helvetica, Arial, sans-serif" font-size="10.5" fill="#64748B">Canvas ↔ section map</text>
+<rect x="456" y="406" width="208" height="38" rx="8" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1"/>
+<text x="468" y="422" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="11" font-weight="700" fill="#0F172A">designs/&lt;slug&gt;/</text>
+<text x="468" y="437" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', Helvetica, Arial, sans-serif" font-size="10.5" fill="#64748B">canvas.json artboards</text>
+<rect x="676" y="406" width="246" height="38" rx="8" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1"/>
+<text x="688" y="422" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace" font-size="11" font-weight="700" fill="#0F172A">designs/rev/history.git</text>
+<text x="688" y="437" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', Helvetica, Arial, sans-serif" font-size="10.5" fill="#64748B">open → replied → resolved store</text>
+</svg>

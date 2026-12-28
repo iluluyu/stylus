@@ -1,0 +1,30 @@
+<section id="benchmark" lang="zh-CN" data-transition="fade">
+  <div class="slide-header">
+    <p class="section-tag">02 · 吞吐对比模板 / ILLUSTRATIVE VALUES ONLY</p>
+    <h2 class="slide-title">不同序列长度下的解码吞吐对比（示意数据）</h2>
+  </div>
+  <div class="eval-grid">
+    <x-chart kind="column" legend="top" labels="value" y-grid y-title="Tokens / s" class="bench-chart">
+      <table>
+        <caption>示意数据 / ILLUSTRATIVE VALUES ONLY</caption>
+        <tr><th></th><th data-color="#1A5FA0">稠密基线 Dense</th><th data-color="#CF5B2A">稀疏路由 Sparse</th></tr>
+        <tr><td>4K 上下文</td><td>128</td><td>172</td></tr>
+        <tr><td>16K 上下文</td><td>86</td><td>134</td></tr>
+        <tr><td>32K 上下文</td><td>52</td><td>98</td></tr>
+      </table>
+    </x-chart>
+    <div class="eval-notes">
+      <div class="note-card is-callout">
+        <p class="note-title">长序列加速比（示意）</p>
+        <p class="note-metric">1.88×</p>
+        <p class="note-text">在 32K 示意设置下，稀疏路由相对稠密基线的吞吐提升示意值。</p>
+      </div>
+      <div class="note-card">
+        <p class="note-title">下一步实验计划</p>
+        <p class="note-text">替换上方示意表为实测结果，并用误差指标 <span data-words="math">ΔPPL ≤ 0.05</span> 校验精度无损。</p>
+      </div>
+    </div>
+  </div>
+  <p class="footer">示意数据 / ILLUSTRATIVE VALUES ONLY · 实际汇报前请替换为真实评测日志与硬件环境</p>
+  <aside>提醒听众本页柱状图当前为模板示意数据；正式实验完成后可直接点击图表在右侧属性栏粘贴真实评测数值。</aside>
+</section>

@@ -1,0 +1,36 @@
+<section id="metrics" lang="en" data-transition="fade">
+  <div class="slide-header">
+    <p class="kicker">01 · SERVICE HEALTH</p>
+    <h2 class="slide-title">Edge caching cut checkout p95 latency by 34% across Q3</h2>
+  </div>
+  <div class="metrics-layout">
+    <div class="kpi-stack">
+      <div class="kpi-card is-highlight">
+        <p class="kpi-label">CHECKOUT P95 LATENCY</p>
+        <p class="kpi-value">240 ms</p>
+        <p class="kpi-note">Down 34% vs Q1 baseline (on target)</p>
+      </div>
+      <div class="kpi-card">
+        <p class="kpi-label">AVAILABILITY SLO</p>
+        <p class="kpi-value">99.96%</p>
+        <p class="kpi-note">Exceeds 99.90% quarterly commitment</p>
+      </div>
+      <div class="kpi-card">
+        <p class="kpi-label">SEV-1 INCIDENTS</p>
+        <p class="kpi-value">0</p>
+        <p class="kpi-note">Down from 2 in Q1 after queue isolation</p>
+      </div>
+    </div>
+    <x-chart kind="column" legend="top" labels="value" y-grid y-title="p95 Latency (ms)" class="latency-chart">
+      <table>
+        <caption>Illustrative Quarterly Latency Trend (ms)</caption>
+        <tr><th></th><th data-color="#7B8FA1">Legacy Path</th><th data-color="#0F6E6E">Edge Cached</th></tr>
+        <tr><td>Q1</td><td>365</td><td>340</td></tr>
+        <tr><td>Q2</td><td>355</td><td>285</td></tr>
+        <tr><td>Q3</td><td>360</td><td>240</td></tr>
+      </table>
+    </x-chart>
+  </div>
+  <p class="footer">Illustrative sample metrics for template demonstration · Replace with live telemetry before review</p>
+  <aside>Highlight that legacy-path latency stayed flat near 360 ms while the edge-cached path dropped steadily each quarter as regional PoPs rolled out.</aside>
+</section>

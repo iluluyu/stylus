@@ -1,0 +1,37 @@
+{
+  "v": 5,
+  "createdOnFiles": {
+    "v": 1,
+    "at": "2026-04-01T09:00:00Z"
+  },
+  "lists": "css",
+  "format": {
+    "v": 1,
+    "shared": [
+      "project/deck.css"
+    ]
+  },
+  "title": "Q3 Platform Reliability Review",
+  "cover": "cover",
+  "order": [
+    "cover",
+    "metrics",
+    "roadmap"
+  ],
+  "sections": {
+    "intro": {
+      "description": "Quarterly reliability review scope and context.",
+      "start": "cover"
+    },
+    "metrics": {
+      "description": "Latency trend and key service indicators.",
+      "start": "metrics"
+    },
+    "plan": {
+      "description": "Q4 delivery milestones and ownership.",
+      "start": "roadmap"
+    }
+  },
+  "faces": {},
+  "designSystems": []
+}

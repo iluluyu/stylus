@@ -57,13 +57,13 @@
       "id": 5,
       "skill": "scifig",
       "name": "publication-vector-data-figure",
-      "prompt": "用我提供的 CSV 收敛曲线数据画一张 Nature 单栏（89 mm）出版级矢量图（PDF + PNG 预览），展示三种优化器在 5 个随机种子下的均值与波动带，不需要交互网页画布。",
-      "expected_output": "先写 30 秒 figure brief，使用 scifig Python (matplotlib) 工具链按真实 CSV 数据生成单栏 89 mm 矢量图并执行 lint 与视觉自检。",
+      "prompt": "用我提供的 CSV 收敛曲线数据画一张 Nature 单栏（89 mm）出版级矢量图（同时输出 SVG、PDF 与 PNG 预览），展示三种优化器在 5 个随机种子下的均值与波动带，不需要交互网页画布。",
+      "expected_output": "先写 30 秒 figure brief，使用 scifig Python (matplotlib) 工具链按真实 CSV 数据生成单栏 89 mm 矢量图（.svg + .pdf + .png），并通过 check.py --strict 与视觉自检当轮清零所有告警。",
       "files": [],
       "expectations": [
-        "路由到 scifig 而非 design（原生构图画布）或 markdown-preview。",
-        "绘制前明确写出 figure brief（Message、Reader、Charts、Size 89 mm），单文件自包含脚本输出 PDF/PNG。",
-        "仅使用真实输入数据并运行 lint/渲染检查，绝不虚构曲线或缺失种子的误差带。"
+        "路由到 scifig 而非 design（通用无限画布）或 markdown-preview。",
+        "绘制前明确写出 figure brief（Message、Reader、Charts、Size 89 mm），单文件自包含脚本同步输出 .svg、.pdf 与 .png。",
+        "仅使用真实输入数据，运行 check.py --strict 并打开 PNG 做视觉自检，当轮闭环清零所有 ERROR/WARN，绝不虚构曲线或误差带。"
       ]
     },
     {

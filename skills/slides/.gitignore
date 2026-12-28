@@ -1,2 +1,6 @@
-artifacts/
 node_modules/
+.DS_Store
+_agent/
+history/
+.artifact*
+.sharing.json

@@ -1,0 +1,237 @@
+:root {
+  --bg-light: #F8F9FA;
+  --bg-dark: #17212B;
+  --surface: #FFFFFF;
+  --surface-tint: #EEF4FA;
+  --surface-accent: #FDF3EE;
+  --ink: #17212B;
+  --ink-muted: #4A5568;
+  --ink-light: #F4F7FA;
+  --ink-light-muted: #C2D0DE;
+  --border: #D6DEE8;
+  --primary: #1A5FA0;
+  --accent: #CF5B2A;
+  --font-sans: 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans CJK SC', Arial, sans-serif;
+}
+
+body {
+  font-family: var(--font-sans);
+  color: var(--ink);
+}
+
+section {
+  background: var(--bg-light);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  padding: 128px 128px 160px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 36px;
+}
+
+section.cover-slide {
+  background: var(--bg-dark);
+  color: var(--ink-light);
+  padding: 128px;
+  justify-content: center;
+  gap: 32px;
+}
+
+.eyebrow {
+  font-size: 26px;
+  font-weight: 600;
+  color: #F2A37E;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.cover-title {
+  font-size: 84px;
+  font-weight: 600;
+  line-height: 1.2;
+  color: var(--ink-light);
+  width: 1480px;
+}
+
+.cover-subtitle {
+  font-size: 36px;
+  font-weight: 400;
+  line-height: 1.5;
+  color: var(--ink-light-muted);
+  width: 1320px;
+}
+
+.cover-meta {
+  font-size: 26px;
+  font-weight: 400;
+  line-height: 1.5;
+  color: var(--ink-light-muted);
+  margin-top: 24px;
+}
+
+.slide-header {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.section-tag {
+  font-size: 24px;
+  font-weight: 600;
+  color: var(--primary);
+}
+
+.slide-title {
+  font-size: 56px;
+  font-weight: 600;
+  line-height: 1.25;
+  color: var(--ink);
+}
+
+.pipeline-row {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 20px;
+}
+
+.stage-card {
+  flex: 1;
+  background: var(--surface);
+  border: 2px solid var(--border);
+  border-radius: 16px;
+  padding: 32px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.stage-card.is-focus {
+  background: var(--surface-accent);
+  border: 2px solid var(--accent);
+}
+
+.stage-badge {
+  font-size: 24px;
+  font-weight: 600;
+  color: var(--primary);
+}
+
+.stage-card.is-focus .stage-badge {
+  color: #9B3D16;
+}
+
+.stage-heading {
+  font-size: 36px;
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--ink);
+}
+
+.stage-body {
+  font-size: 26px;
+  font-weight: 400;
+  line-height: 1.55;
+  color: var(--ink-muted);
+}
+
+.stage-arrow {
+  color: var(--primary);
+  border-width: 3px;
+}
+
+.formula-box {
+  background: var(--surface-tint);
+  border: 2px solid #BFD3E6;
+  border-radius: 16px;
+  padding: 28px 36px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.formula-label {
+  font-size: 24px;
+  font-weight: 600;
+  color: var(--primary);
+}
+
+.formula-line {
+  font-size: 34px;
+  font-weight: 400;
+  line-height: 1.45;
+  color: var(--ink);
+}
+
+.eval-grid {
+  display: flex;
+  flex-direction: row;
+  gap: 40px;
+  align-items: stretch;
+}
+
+.bench-chart {
+  width: 1040px;
+  height: 540px;
+  background: var(--surface);
+  border-radius: 16px;
+  padding: 24px;
+  font-family: var(--font-sans);
+  font-size: 24px;
+  color: var(--ink);
+}
+
+.eval-notes {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.note-card {
+  background: var(--surface);
+  border: 2px solid var(--border);
+  border-radius: 16px;
+  padding: 28px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.note-card.is-callout {
+  background: var(--surface-accent);
+  border: 2px solid var(--accent);
+}
+
+.note-title {
+  font-size: 30px;
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--ink);
+}
+
+.note-metric {
+  font-size: 48px;
+  font-weight: 600;
+  line-height: 1.15;
+  color: #9B3D16;
+  font-variant-numeric: lining-nums tabular-nums;
+}
+
+.note-text {
+  font-size: 26px;
+  font-weight: 400;
+  line-height: 1.55;
+  color: var(--ink-muted);
+}
+
+.footer {
+  position: absolute;
+  left: 128px;
+  bottom: 64px;
+  width: 1664px;
+  font-size: 24px;
+  font-weight: 400;
+  color: var(--ink-muted);
+}

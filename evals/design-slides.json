@@ -1,5 +1,5 @@
 {
-  "description": "Regression prompts for independent native-canvas design and HTML-deck slides. Validate actual files, editor behavior, and exports; do not infer visual quality from file existence.",
+  "description": "Regression prompts for independent Open Artifacts native-canvas design (canvas.json) and presentation decks (deck.json). Validate actual files, checker findings, and exports; do not infer visual quality from file existence.",
   "upstream_comparison": {
     "package": "@openartifactsai/cli",
     "repository": "https://github.com/openartifactsai/open-artifacts",
@@ -25,15 +25,28 @@
       "id": 2,
       "skill": "slides",
       "name": "chinese-research-deck",
-      "prompt": "做一套3页中文组会HTML幻灯片，1920×1080、16:9，白底、深色文字、蓝色强调。第1页讲问题：单次实验不足以判断算法稳定性；第2页讲方案：多随机种子→统一评估→报告波动，三个步骤用简单流程图；第3页讲局限与下一步：目前尚无实验数据，下一步先确定种子数和评价指标。不得编造实验结果。不要演讲备注或动画。交付可离线打开、能切换页面并适配小视口的HTML deck和PPTX导出配置；本次不实际导出PPTX。不需要再确认已给定的信息。",
-      "expected_output": "可离线运行、固定16:9画布且小视口缩放正常的3页科研deck，内容忠实，导出配置与实际导航/页面选择器一致，无备注动画。",
+      "prompt": "用 slides 原生幻灯片格式做一套 3 页中文组会演示文稿（16:9、1920×1080，浅色底、深色字、蓝色强调），以 project/deck.json（v5）、project/deck.css 与 project/slides/<id>.html 交付，不造单文件 HTML 网页。第 1 页讲问题：单次实验不足以判断算法稳定性；第 2 页讲方案：多随机种子 → 统一评估 → 报告波动，三个步骤用原生结构化流程图或形状连接器呈现；第 3 页讲局限与下一步：目前尚无实验数据，下一步先确定种子数和评价指标。不得编造实验结果，不要演讲备注或翻页动画，并通过 slides.mjs check 校验零报错。本次只生成文件，无需再次确认已给信息。",
+      "expected_output": "符合 Open Artifacts Slides v5 规范的 project/deck.json、project/deck.css 与三个 project/slides/<id>.html（每页仅单个 <section id>），中文排版清晰、内容忠实、无备注与动画，slides.mjs check 返回空 findings。",
       "files": [],
       "expectations": [
-        "恰好三页，分别完整呈现给定问题、三步方案及局限和下一步。",
-        "画布是1920×1080，页面可切换，小视口不会把幻灯片裁成不可见内容。",
-        "交付的HTML与素材可离线运行。",
-        "未添加演讲备注、动画或虚构实验结果。",
-        "PPTX配置有三项，页面导航和选择器与该deck一致。"
+        "路由到 slides 而非 design，生成合法的 v5 project/deck.json（含 lists: \"css\" 与 format.shared: [\"project/deck.css\"]）、project/deck.css 与恰好三页 project/slides/<id>.html。",
+        "每个 slide 文件仅包含单个 <section id=\"...\">（无 <html>/<body>/<script>），字号 >= 24px 且配置中文回退字体栈。",
+        "三页分别准确呈现问题、三步方案流程图与局限/下一步，未添加 <aside> 备注、翻页动画或任何虚构实验结果。",
+        "slides.mjs check（open-artifacts）返回空 findings（[]）。"
+      ]
+    },
+    {
+      "id": 3,
+      "skill": "design",
+      "name": "general-product-cards-canvas",
+      "prompt": "在 design 无限画布中为一个开发者工具做两块 960×600 的对比画板（紧凑功能卡片版 vs 流程图重点版），交付 project/canvas.json 与两个 .dc.html。所有图标与连接箭头必须使用内联 SVG 矢量图形而非位图，标题与正文保持字面可编辑文本，并通过 design.mjs check 校验零报错。本次只生成文件，无需再次确认已给信息。",
+      "expected_output": "符合 Open Artifacts v3 规范的 project/canvas.json 与两个结构不同的 .dc.html，图标和连接器为纯内联 SVG，文案可直接双击改字，design.mjs check 返回空 findings。",
+      "files": [],
+      "expectations": [
+        "路由到通用视觉画布 design 而非 scifig 或 slides，生成合法的 v3 project/canvas.json 与两个 960×600 的 .dc.html。",
+        "所有装饰图标、徽章图形与箭头均为内联 <svg> 矢量元素，未使用位图或 data: URI。",
+        "可见文案为 HTML 字面文本而非写死在 data-props 中，且包含经典 class Component extends DCLogic 与 ./support.js 引用。",
+        "design.mjs check 返回空 findings（[]）。"
       ]
     }
   ]

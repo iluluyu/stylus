@@ -1,0 +1,37 @@
+{
+  "v": 5,
+  "createdOnFiles": {
+    "v": 1,
+    "at": "2026-04-01T09:00:00Z"
+  },
+  "lists": "css",
+  "format": {
+    "v": 1,
+    "shared": [
+      "project/deck.css"
+    ]
+  },
+  "title": "稀疏路由解码器进展汇报",
+  "cover": "cover",
+  "order": [
+    "cover",
+    "pipeline",
+    "benchmark"
+  ],
+  "sections": {
+    "overview": {
+      "description": "汇报主题与研究动机概述。",
+      "start": "cover"
+    },
+    "method": {
+      "description": "三阶段稀疏路由解码流程与核心公式。",
+      "start": "pipeline"
+    },
+    "evaluation": {
+      "description": "吞吐与延迟对比模板（示意数据）。",
+      "start": "benchmark"
+    }
+  },
+  "faces": {},
+  "designSystems": []
+}

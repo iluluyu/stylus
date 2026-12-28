@@ -1,0 +1,31 @@
+<section id="pipeline" lang="zh-CN" data-transition="fade">
+  <div class="slide-header">
+    <p class="section-tag">01 · 方法流程示意 / METHOD SCHEMATIC</p>
+    <h2 class="slide-title">三阶段稀疏路由在每步解码仅激活 Top-k 专家</h2>
+  </div>
+  <div class="pipeline-row" data-group data-diagram="steps">
+    <div class="stage-card" data-item="1">
+      <p class="stage-badge">阶段 1</p>
+      <h3 class="stage-heading">轻量门控打分</h3>
+      <p class="stage-body">基于当前隐藏状态计算各专家路由权重，抑制冗余激活。</p>
+    </div>
+    <x-connector class="stage-arrow" data-item="1~"></x-connector>
+    <div class="stage-card is-focus" data-item="2">
+      <p class="stage-badge">阶段 2 · 核心改动</p>
+      <h3 class="stage-heading">自适应 Top-k 路由</h3>
+      <p class="stage-body">按熵阈值动态截断激活集合，仅加载高置信专家参数块。</p>
+    </div>
+    <x-connector class="stage-arrow" data-item="2~"></x-connector>
+    <div class="stage-card" data-item="3">
+      <p class="stage-badge">阶段 3</p>
+      <h3 class="stage-heading">加权残差聚合</h3>
+      <p class="stage-body">对激活专家输出执行归一化加权，并与主干残差分支融合。</p>
+    </div>
+  </div>
+  <div class="formula-box">
+    <p class="formula-label">稀疏路由输出公式（支持导出为 PowerPoint 原生可编辑公式）</p>
+    <p class="formula-line"><span data-words="math">y(x) = x + ∑_(k∈S(x)) g_k(x) · E_k(x),   |S(x)| ≤ k_max</span></p>
+  </div>
+  <p class="footer">方法流程示意 / Method Schematic · 仅展示模块关系，不含实测曲线</p>
+  <aside>重点说明阶段 2 的自适应截断策略：相比固定 Top-k，它在简单词元上减少专家加载次数，同时保持公式在 PPTX 中可直接编辑。</aside>
+</section>

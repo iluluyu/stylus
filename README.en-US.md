@@ -8,7 +8,14 @@ English | [简体中文](README.md)
 
 **Academic writing, scientific figures, general visual design, presentations, and interactive review skills for AI coding agents** (9 orthogonal skills) — packaged as [Agent Skills](https://agentskills.io/specification) for Claude Code, Codex, Zed, dsh, zcode, opencode, pi, and other compatible environments.
 
-stylus helps researchers and builders **write clearly, draw clearly, design cleanly, present clearly, and review efficiently**. Every skill installs and runs independently: writing guides need zero runtime dependencies, publication-grade scientific plotting pairs Python with Typst, the general infinite canvas delegates to the standalone [Open Artifacts](https://github.com/openartifactsai/open-artifacts) CLI (`@openartifactsai/cli`), slide decks export offline HTML and editable PPTX, and interactive preview & review run on standalone CLIs (MarkInk / TeXInk).
+stylus helps researchers and builders **write clearly, draw clearly, design cleanly, present clearly, and review efficiently**. Every skill installs and runs independently: writing guides need zero runtime dependencies, publication-grade scientific plotting pairs Python with Typst, both the general infinite canvas and presentation decks delegate to the standalone [Open Artifacts](https://github.com/openartifactsai/open-artifacts) CLI (`@openartifactsai/cli`), and interactive preview & review run on standalone CLIs (MarkInk / TeXInk).
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/stylus-overview.en-US.dark.svg">
+    <img alt="stylus 9 orthogonal skills layering and cross-tool artifact architecture" src="assets/stylus-overview.en-US.light.svg" width="100%">
+  </picture>
+</p>
 
 ## Skills
 
@@ -20,21 +27,28 @@ stylus helps researchers and builders **write clearly, draw clearly, design clea
 | [clear-writing](skills/clear-writing/) | Clear English & Chinese writing: inspired by Karpathy's ASD-STE100 suggestion, covering concise sentences, active voice, consistent terms, and anti-AI-filler rules. | Writing or rewriting clear technical explanations, docs, tutorials, plain-language ZH/EN prose, or strict STE drafts. |
 | [scifig](skills/scifig/) | Specialized publication-grade scientific figure compiler: Python (`matplotlib`) for quantitative data plots, Typst for pure-vector schematics and multi-panel composition (Nature / Science / APS (PRL) / NeurIPS profiles), with unified `check.py` (`.py`/`.typ`/`.svg`/`.pdf`) verification and preview. | Creating code-reproducible journal results plots, algorithm flowcharts, pure-vector PDF method overviews, and composite figures. |
 | [design](skills/design/) | General visual design & infinite artboard canvas: powered by standalone [Open Artifacts](https://github.com/openartifactsai/open-artifacts) (`@openartifactsai/cli`), authoring `canvas.json` + `.dc.html` multi-board canvases with live comments and an opt-in scientific sketch profile. | Crafting UI screens & clickable prototypes, web/landing/poster/card layouts, architecture diagrams, design-system explorations, and collaborative scientific figure layout sketches. |
-| [slides](skills/slides/) | Research speaker decks: narrative-driven 16:9 presentations using HTML `deck-stage`, with offline browser preview and export to PDF or editable PPTX. | Building lab meeting updates, conference talks, defense decks, and lecture slides. |
+| [slides](skills/slides/) | Presentation decks & live slide editor: powered by standalone [Open Artifacts](https://github.com/openartifactsai/open-artifacts) (`@openartifactsai/cli`), authoring `deck.json` + `deck.css` + `slides/<id>.html` decks with live comments, native editable charts & OMML math, and built-in export to editable PPTX, offline HTML, and PDF (plus PPTX/PDF import). | Building lab meeting updates, conference talks, defense decks, product reviews, and lecture slides. |
 | [markdown-preview](skills/markdown-preview/) | Offline interactive Markdown visual canvas & review guide (powered by [MarkInk](https://github.com/iluluyu/markink)): Vue 3, `<math-expand>` derivations, theme-aware SVG, sandboxed HTML, bi-directional links, and multi-turn review. | Turning complex notes into readable interactive canvases, single-file offline HTML, or multi-turn browser review sessions. |
 | [tex-preview](skills/tex-preview/) | Local LaTeX SyncTeX preview & review workflow (powered by [TeXInk](https://github.com/iluluyu/texink)): PDF↔TeX two-way jump, dark-paper mode, box/pen annotations, and live SSE replies. | Compiling, previewing, and running multi-turn collaborative reviews on single or multi-paper LaTeX projects (plus Markdown notes). |
 
 ## Skill Layering & Human-Agent Collaboration
 
-### Zero-Conflict 3×3 Orthogonal Layering
+### Zero-Conflict 3×3 Orthogonal Layering & Artifact Flow
 
-- **Writing & Manuscript**: `qpaper` (LaTeX/REVTeX templates, macros & citations) · `scientific-paper-writing` (English journal narrative & Fast/Learn revision) · `math-writing` (proof prose & Four-C math review) · `clear-writing` (clear EN/ZH technical prose & anti-AI-filler)
-- **Visual Design, Figures & Decks**: `design` (general visual design & infinite artboard canvas for UI/prototypes/posters/diagrams and scientific layout sketching) · `scifig` (specialized publication-grade scientific figure compiler: Python+Typst pure-vector plots & multi-panel PDFs) · `slides` (16:9 HTML speaker decks & editable PPTX)
-- **Interactive Reading & Review Desk**: `markdown-preview` (MarkInk interactive visual explainers) · `tex-preview` (TeXInk PDF↔TeX SyncTeX review desk)
+- **Writing & Manuscript** (`qpaper` · `scientific-paper-writing` · `math-writing` · `clear-writing`): Zero-dependency rules covering LaTeX engineering, English journal narrative, Four-C theorem/proof review, and clear EN/ZH anti-AI prose with non-overlapping triggers.
+- **Visual Design, Figures & Decks** (`design` · `scifig` · `slides`): Built **SVG-first** — `design` and `slides` share the external `@openartifactsai/cli` live visual editor and comment runtime for infinite canvases (`canvas.json`) and slide decks (`deck.json`, exporting editable PPTX / offline HTML / PDF); `scifig` compiles code-reproducible quantitative plots and exact journal-mm layouts whose unpacked `.svg` outputs reuse cleanly across `design`, `slides`, and `markdown-preview` while `.pdf` feeds LaTeX manuscripts.
+- **Interactive Reading & Review Desk** (`markdown-preview` · `tex-preview`): Unifies `.md` notes and multi-paper `.tex` manuscripts in a browser reading and highlight/ink desk connected to the Agent via local Git history and live SSE.
 
 ### Unified 3-State Review Loop & Shared Workspace
 
 `design`, `markdown-preview`, and `tex-preview` share a project-local `designs/` directory for cross-session canvas lookup and symmetric **async + live SSE** human-Agent review:
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/stylus-collab.en-US.dark.svg">
+    <img alt="stylus unified 3-state human-agent review loop diagram" src="assets/stylus-collab.en-US.light.svg" width="100%">
+  </picture>
+</p>
 
 ```text
 your-project/
@@ -121,20 +135,11 @@ Each skill declares its own runtime requirements:
   python skills/scifig/scripts/check.py skills/scifig/examples/fig_method.typ
   ```
   See [scifig SKILL.md](skills/scifig/SKILL.md) for full environment and font requirements.
-- **design**: Requires Node.js 22.18+ and the standalone open-source CLI `@openartifactsai/cli` (editor and checker runtime stay external; no editor snapshot is bundled in this repo):
+- **design / slides**: Both require Node.js 22.18+ and the same standalone open-source CLI `@openartifactsai/cli` (canvas & slide editors, static checkers, and PDF/HTML/editable-PPTX exporters stay external and share one local background server — zero bundled editor snapshots or Playwright installs in this repo):
   ```bash
   npm install -g @openartifactsai/cli
   node skills/design/scripts/design.mjs open skills/design/examples/product-cards --json
-  ```
-- **slides**: Requires Node.js 22.18+. Preview locally (open `http://127.0.0.1:4311/examples/research-deck/index.html`):
-  ```bash
-  node skills/slides/scripts/serve.mjs skills/slides 4311
-  ```
-  The PPTX export toolchain requires Chromium and Playwright; install dependencies before first export:
-  ```bash
-  npm ci --prefix skills/slides/agents/gen-pptx
-  npm exec --prefix skills/slides/agents/gen-pptx -- playwright install chromium
-  npm run build --prefix skills/slides/agents/gen-pptx
+  node skills/slides/scripts/slides.mjs open skills/slides/examples/research-deck --json
   ```
 - **markdown-preview / tex-preview**: Lightweight authoring & review skills backed by standalone npm CLIs [MarkInk](https://github.com/iluluyu/markink) (`markink`, requires Node.js 22.18+; Git for persistent reviews) and [TeXInk](https://github.com/iluluyu/texink) (`texink`, also requires `latexmk`, `synctex`, and a TeX distribution):
   ```bash
@@ -143,6 +148,7 @@ Each skill declares its own runtime requirements:
   texink paper/main.tex --detach --wait
   ```
   Either CLI can also run without global installation via `npx -y markink` or `npx -y texink`. See [markdown-preview SKILL.md](skills/markdown-preview/SKILL.md) and [tex-preview SKILL.md](skills/tex-preview/SKILL.md) for all flags and review commands.
+- **Repository self-check (contributors & maintenance)**: Run `node scripts/verify.mjs` to validate all 9 skill frontmatters, Markdown/SVG links, eval suites, and contract/unit tests in one command; run `node scripts/generate-readme-assets.mjs` to regenerate `assets/*.svg` after diagram copy edits.
 
 ## Sources & Credits
 
@@ -151,10 +157,9 @@ Each skill declares its own runtime requirements:
 - **math-writing**: Adapted from John M. Lee's *Guidelines for Writing Proofs* (University of Washington) and the Four-C academic review criteria.
 - **clear-writing**: Adapted from [ashryaagr/karpathy-output-style](https://github.com/ashryaagr/karpathy-output-style/tree/main/skills/clear-writing) (inspired by Andrej Karpathy's ASD-STE100 suggestion), extended with Simplified Chinese clear-writing rules; see [clear-writing provenance](skills/clear-writing/PROVENANCE.md).
 - **scifig**: Original Nature/Science/APS (PRL)/NeurIPS-style Python (`matplotlib`) + Typst (`@preview/fletcher`) publication-grade scientific figure compiler with unified `check.py` verification.
-- **design**: Original MIT general visual design skill, launcher, and examples delegating canvas editor and checker runtime to Apache-2.0 [`openartifactsai/open-artifacts`](https://github.com/openartifactsai/open-artifacts) (`@openartifactsai/cli`, evolved from `baoyu-design`); see [design provenance](skills/design/PROVENANCE.md).
-- **slides**: Built on the HTML `deck-stage` component and standalone PPTX export toolchain; see [slides provenance](skills/slides/PROVENANCE.md).
+- **design / slides**: Original MIT general visual design (`canvas.json`) and presentation deck (`deck.json`) skills, launchers, and examples delegating visual editors, checkers, and export runtimes to Apache-2.0 [`openartifactsai/open-artifacts`](https://github.com/openartifactsai/open-artifacts) (`@openartifactsai/cli`, evolved from `baoyu-design`); see [design provenance](skills/design/PROVENANCE.md) and [slides provenance](skills/slides/PROVENANCE.md).
 - **markdown-preview / tex-preview**: Original human-Agent visual preview and 3-state review workflows paired with standalone open-source CLIs [MarkInk](https://github.com/iluluyu/markink) and [TeXInk](https://github.com/iluluyu/texink).
 
 ## License
 
-All files bundled in this repository are licensed under [MIT](LICENSE). External runtimes (`@openartifactsai/cli` under Apache-2.0 for `design`; see [design provenance](skills/design/PROVENANCE.md)) and `slides`'s upstream `deck-stage.js` and third-party dependencies retain their respective terms (see [slides provenance](skills/slides/PROVENANCE.md)).
+All skill source files, scripts, and examples bundled in this repository are licensed under [MIT](LICENSE) (except the third-party historical reference screenshot noted in [clear-writing provenance](skills/clear-writing/PROVENANCE.md)). External runtimes (`@openartifactsai/cli` under Apache-2.0 for `design` and `slides`; see [design provenance](skills/design/PROVENANCE.md) and [slides provenance](skills/slides/PROVENANCE.md)) retain their respective terms.

@@ -48,7 +48,7 @@ Build: `python <skill>/scripts/check.py fig1.typ` → `fig1.pdf` (editable text)
 
 ### Setup, Diagram & Positions
 - **`#show: sf.setup.with(journal: "nature", width: "double", height: auto, margin: 3pt, math: "sans")`**:
-  `journal` ∈ `nature`/`science`/`cell`/`pnas`/`ieee`/`neurips`/`icml`/`cvpr`; `width` = `"single"`/`"onehalf"`/`"double"`
+  `journal` ∈ `nature`/`aps`(`prl`/`pra`–`pre`/`prx`/`prresearch`/`rmp`)/`science`/`cell`/`pnas`/`ieee`/`neurips`(`iclr`)/`icml`/`cvpr`(`iccv`/`eccv`); `width` = `"single"`/`"onehalf"`/`"double"`
   or length (`120mm`) or mm number; `height: auto` trims to content; transparent page, centered content.
 - **`sf.diagram(..items, spacing: (18pt, 24pt), debug: false, lint: true)`**: accepts all `sf.*` items plus plain
   `fletcher.node`/`fletcher.edge`. `debug: 1..3` shows grid. Returns content.

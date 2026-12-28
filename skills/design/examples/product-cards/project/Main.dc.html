@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Workspace Overview Grid</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body { margin: 0; }
+</style>
+</helmet>
+<div style="width: 960px; height: 600px; box-sizing: border-box; padding: 40px 48px; background: #f8fafc; color: #0f172a; font-family: system-ui, -apple-system, BlinkMacSystemFont, sans-serif; display: flex; flex-direction: column; justify-content: space-between">
+  <header style="display: flex; align-items: center; justify-content: space-between">
+    <div style="display: flex; align-items: center; gap: 12px">
+      <div style="width: 36px; height: 36px; border-radius: 10px; background: {{accent}}; display: flex; align-items: center; justify-content: center">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"></rect><rect x="14" y="3" width="7" height="7" rx="1.5"></rect><rect x="3" y="14" width="7" height="7" rx="1.5"></rect><path d="M14 17.5h7M17.5 14v7"></path></svg>
+      </div>
+      <div style="display: flex; flex-direction: column; gap: 2px">
+        <span style="font-size: 16px; font-weight: 700; letter-spacing: -0.01em">Atlas Studio</span>
+        <span style="font-size: 12px; color: #475569">Local-first visual workspace</span>
+      </div>
+    </div>
+    <div style="display: flex; align-items: center; gap: 10px">
+      <button type="button" style="height: 36px; padding: 0 14px; border-radius: 8px; border: 1px solid #cbd5e1; background: #ffffff; color: #0f172a; font-size: 13px; font-weight: 600; cursor: pointer" style-hover="background: #f1f5f9">Share LAN link</button>
+      <button type="button" style="height: 36px; padding: 0 16px; border-radius: 8px; border: none; background: {{accent}}; color: #ffffff; font-size: 13px; font-weight: 600; cursor: pointer" style-hover="opacity: 0.9">New artboard</button>
+    </div>
+  </header>
+
+  <section style="display: flex; flex-direction: column; gap: 24px">
+    <div style="display: flex; flex-direction: column; gap: 8px; max-width: 640px">
+      <span style="font-size: 12px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: {{accent}}">Design System &amp; Canvas</span>
+      <h1 style="margin: 0; font-size: 32px; line-height: 1.2; font-weight: 700; letter-spacing: -0.02em">Arrange screens, cards, and diagrams side by side</h1>
+      <p style="margin: 0; font-size: 15px; line-height: 1.5; color: #475569">Every artboard lives as a readable file under project/ so humans and agents edit the same source without lock-in.</p>
+    </div>
+
+    <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px">
+      <article style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 22px; display: flex; flex-direction: column; justify-content: space-between; gap: 16px">
+        <div style="display: flex; flex-direction: column; gap: 12px">
+          <div style="width: 38px; height: 38px; border-radius: 9px; background: #f1f5f9; display: flex; align-items: center; justify-content: center">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="{{accent}}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"></rect><path d="M9 4v16M3 10h6"></path></svg>
+          </div>
+          <h2 style="margin: 0; font-size: 17px; font-weight: 700">Multi-Board Canvas</h2>
+          <p style="margin: 0; font-size: 14px; line-height: 1.5; color: #475569">Compare desktop, mobile, and structural variants across pages with crisp flex and grid frames.</p>
+        </div>
+        <span style="font-size: 12px; font-weight: 600; color: #334155">12 active artboards</span>
+      </article>
+
+      <article style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 22px; display: flex; flex-direction: column; justify-content: space-between; gap: 16px">
+        <div style="display: flex; flex-direction: column; gap: 12px">
+          <div style="width: 38px; height: 38px; border-radius: 9px; background: #f1f5f9; display: flex; align-items: center; justify-content: center">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="{{accent}}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>
+          </div>
+          <h2 style="margin: 0; font-size: 17px; font-weight: 700">Pinned Threads</h2>
+          <p style="margin: 0; font-size: 14px; line-height: 1.5; color: #475569">Drop pin, area, or drawn-mark comments directly onto elements and resolve revisions in place.</p>
+        </div>
+        <span style="font-size: 12px; font-weight: 600; color: #334155">3 open review threads</span>
+      </article>
+
+      <article style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 22px; display: flex; flex-direction: column; justify-content: space-between; gap: 16px">
+        <div style="display: flex; flex-direction: column; gap: 12px">
+          <div style="width: 38px; height: 38px; border-radius: 9px; background: #f1f5f9; display: flex; align-items: center; justify-content: center">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="{{accent}}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"></path><path d="M7 10l5 5 5-5"></path><path d="M5 20h14"></path></svg>
+          </div>
+          <h2 style="margin: 0; font-size: 17px; font-weight: 700">Clean Export</h2>
+          <p style="margin: 0; font-size: 14px; line-height: 1.5; color: #475569">Deliver PNG, JPEG, PDF, or standalone HTML from the editor, or archive the entire folder.</p>
+        </div>
+        <span style="font-size: 12px; font-weight: 600; color: #334155">SVG-first · Zero lock-in</span>
+      </article>
+    </div>
+  </section>
+
+  <footer style="display: flex; align-items: center; justify-content: space-between; padding-top: 14px; border-top: 1px solid #e2e8f0; font-size: 12px; color: #475569">
+    <span>Offline ready · Editable native Design Components</span>
+    <span>Click any heading or card to edit copy in place</span>
+  </footer>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#1A5FA0","options":["#1A5FA0","#0F766E","#CF5B2A","#4F46E5"]},"$preview":{"width":960,"height":600}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return { accent: this.props.accent ?? '#1A5FA0' };
+  }
+}
+</script>
+</body>
+</html>

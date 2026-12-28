@@ -27,7 +27,7 @@ you can keep layering. Typst twin: `scripts/scifig.typ` (`typst-schematics.md`).
 ### Style & Layout (`scifig.style`)
 | Function | Description |
 |---|---|
-| `sf.use(journal="nature", font=None, **rc)` | Activate a journal profile (`nature`/`science`/`cell`/`pnas`/`ieee`/`neurips`/`icml`/`cvpr`). Resets rcParams; sets font, sizes, line widths, palette, editable SVG export; keeps TeX sub/superscripts above journal min. Call once at script top. |
+| `sf.use(journal="nature", font=None, **rc)` | Activate a journal profile (`nature`/`aps`[`prl`/`pra`–`pre`/`prx`/`prresearch`/`rmp`]/`science`/`cell`/`pnas`/`ieee`/`neurips`[`iclr`]/`icml`/`cvpr`[`iccv`/`eccv`]). Resets rcParams; sets font, sizes, line widths, palette, editable SVG export; keeps TeX sub/superscripts above journal min. Call once at script top. |
 | `sf.journal()` | Active `Journal` (`.widths` mm, `.max_height`, `.font`, `.small`, `.min_font`, `.label`…). |
 | `sf.figsize(width="single", height=None, aspect=None)` | Returns inches. `width`: `"single"`/`"onehalf"`/`"double"` or mm; `height` in mm. |
 | `sf.subplots(nrows=1, ncols=1, width=..., height=..., **kw)` | `plt.subplots` at physical size + constrained layout. |
@@ -50,7 +50,7 @@ you can keep layering. Typst twin: `scripts/scifig.typ` (`typst-schematics.md`).
 | `sf.save(fig, "out/fig2", formats=("svg","pdf","png"), png_dpi=300, lint=True)` | Assigns readable SVG ids (`panel-a`, `a-line-ours`, `a-band-ours`…), strips extra clip groups, keeps `<text>`, merges mathtext per-glyph tspans, transparent SVG/PDF, white PNG preview; prints lint. Returns `{"paths", "issues", "size_mm"}`. |
 | `sf.lint_figure(fig)` → `[Issue]`; `sf.report(issues)` | Checks text overlap/clipping, font sizes (incl. sub/superscripts), text on lines/markers, legend/inset over data, default colors, raster heatmaps, column width, contrast, hue count, dense ticks. |
 | `sf.lint_pdf("fig.pdf", journal="nature")` → `(issues, stats)` | Audits any finished PDF (width/height, fonts/sizes, clipping, text overlap, lines through text, contrast, hues, rasters; needs `pdfplumber`). |
-| `python <skill>/scripts/check.py fig.typ \| fig.pdf \| fig.svg [--cvd] [--journal neurips]` | Build/render + audit any figure (`--cvd` writes color-blind/grayscale preview). Exit code 1 on ERRORs. |
+| `python3 <skill>/scripts/check.py fig.{py,typ,pdf,svg} [--out DIR] [--strict] [--cvd] [--journal prl]` | Build/execute/render + audit any figure (auto-uses `uv run` for `.py` when needed; `--cvd` writes color-blind/grayscale preview). Exit code 1 on ERRORs (or WARNs with `--strict`). |
 | `python <skill>/scripts/bundle.py fig2.py [-o out.py]` | Writes `standalone/fig2.py` with scifig modules (and `scifig.typ` if `typst_figure`/`compile_typst` used) embedded so the single script runs anywhere. |
 
 *Mixed schematic + data figures*: see `sf.typst_figure`, `sf.compile_typst`, and `sf.library_source` in `layout-and-journals.md`.

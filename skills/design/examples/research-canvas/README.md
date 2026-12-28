@@ -1,6 +1,6 @@
 # Native scientific canvas example
 
-Open with `node ../../scripts/artifact.mjs open .` from this directory, or pass
+Open with `node ../../scripts/design.mjs open . --json` from this directory, or pass
 this folder's path from elsewhere. Files under `project/` are the editable source.
 The three nodes, two connectors and each label are separate native elements.
 The symbols A, B, AB, k₁ and ΔG are illustrative, with no numerical data.

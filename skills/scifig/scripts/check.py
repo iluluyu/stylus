@@ -1,15 +1,20 @@
 #!/usr/bin/env python3
-"""Build, render and audit any figure: a Typst source, a PDF, or an SVG.
+# /// script
+# requires-python = ">=3.10"
+# dependencies = ["numpy", "matplotlib>=3.8", "pillow", "pdfplumber", "scipy"]
+# ///
+"""Build, render and audit any figure: a Python script, a Typst source, a PDF, or an SVG.
 
-    python check.py fig1.typ                # Typst: compile -> fig1.pdf / .svg / .png + geometry & PDF lint
+    python check.py fig2.py --strict        # Python: execute + lint (auto-uses `uv run` if needed)
+    python check.py fig1.typ --strict       # Typst: compile -> fig1.pdf / .svg / .png + geometry & PDF lint
     python check.py fig2.pdf                # any PDF: lint + PNG preview
     python check.py fig2.svg --pdf          # any SVG: lint + PNG (+ PDF) via an SVG renderer
-    python check.py fig.typ --cvd           # also fig.cvd.png: normal | deutan | protan | grayscale
-    python check.py fig.svg --journal neurips --dpi 400
+    python check.py fig.py --out out/ --cvd # also <name>.cvd.png: normal | deutan | protan | grayscale
+    python check.py fig.svg --journal prl --dpi 400
 
 SVG renderers, first that works: rsvg-convert CLI, cairosvg, librsvg via ctypes, inkscape CLI,
 playwright/chromium, ImageMagick. PDF previews: pdftocairo (poppler), pypdfium2 or PyMuPDF.
-Exit code 1 if lint finds ERRORs (useful in a loop: fix until exit 0).
+Exit code 1 if lint finds ERRORs (or ERRORs/WARNs with --strict).
 """
 from __future__ import annotations
 
@@ -19,12 +24,14 @@ import ctypes.util
 import math
 import os
 import re
+import runpy
 import shutil
 import subprocess
 import sys
 import xml.etree.ElementTree as ET
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from scifig.style import resolve_journal_name  # noqa: E402
 from scifig.svgtools import svg_size_pt, lint_svg, format_lint_report  # noqa: E402
 from scifig.color import simulate_cvd  # noqa: E402
 
@@ -279,9 +286,83 @@ def _has_blocking(issues, strict: bool) -> bool:
     return any(i[0] in levels for i in issues)
 
 
+def _run_python_figure(a, raw_argv: list[str], journal: str | None) -> int:
+    os.environ.setdefault("MPLBACKEND", "Agg")
+    missing = []
+    for mod in ("numpy", "matplotlib"):
+        try:
+            __import__(mod)
+        except ImportError:
+            missing.append(mod)
+    if missing:
+        uv = shutil.which("uv")
+        if uv and os.environ.get("_SCIFIG_UV_REEXEC") != "1":
+            env = dict(os.environ, _SCIFIG_UV_REEXEC="1")
+            env.setdefault("MPLBACKEND", "Agg")
+            cmd = [
+                uv, "run",
+                "--with", "numpy",
+                "--with", "matplotlib>=3.8",
+                "--with", "pillow",
+                "--with", "pdfplumber",
+                "--with", "scipy",
+                "python3", os.path.abspath(__file__), *raw_argv,
+            ]
+            return subprocess.run(cmd, env=env).returncode
+        print(
+            f"error: missing {', '.join(missing)} to run .py figures — "
+            "install with `pip install numpy matplotlib pillow pdfplumber` or run via `uv run`.",
+            file=sys.stderr,
+        )
+        return 1
+
+    import scifig
+    import scifig.export as _sf_export
+    import scifig.typstbuild as _sf_typstbuild
+
+    fig_abs = os.path.abspath(a.figure)
+    recorded: list[dict] = []
+    old_exp_rec = _sf_export._RECORD_RESULTS
+    old_typ_rec = _sf_typstbuild._RECORD_RESULTS
+    old_emb_typ = _sf_typstbuild.EMBEDDED_TYP
+    old_argv = sys.argv
+    _sf_export._RECORD_RESULTS = recorded
+    _sf_typstbuild._RECORD_RESULTS = recorded
+    sys.argv = [fig_abs] + ([a.out] if a.out else [])
+    try:
+        if journal:
+            scifig.use(journal)
+        runpy.run_path(fig_abs, run_name="__main__")
+    finally:
+        sys.argv = old_argv
+        _sf_export._RECORD_RESULTS = old_exp_rec
+        _sf_typstbuild._RECORD_RESULTS = old_typ_rec
+        _sf_typstbuild.EMBEDDED_TYP = old_emb_typ
+
+    if not recorded:
+        print(f"error: {a.figure} wrote 0 figures (expected sf.save or sf.typst_figure)", file=sys.stderr)
+        return 1
+
+    if a.cvd:
+        for res in recorded:
+            png_p = res.get("paths", {}).get("png")
+            if png_p and "{p}" not in png_p and os.path.exists(png_p):
+                cvd_out = os.path.splitext(png_p)[0] + ".cvd.png"
+                cvd_montage(png_p, cvd_out)
+                print(f"cvd: {cvd_out}")
+
+    all_issues = []
+    for res in recorded:
+        for i in res.get("issues", []):
+            all_issues.append((i.level, i.code, i.msg) if hasattr(i, "level") else tuple(i))
+    return 1 if _has_blocking(all_issues, a.strict) else 0
+
+
 def main(argv=None):
+    raw_argv = list(sys.argv[1:] if argv is None else argv)
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("figure", help=".typ, .pdf or .svg")
+    ap.add_argument("figure", help=".py, .typ, .pdf or .svg")
+    ap.add_argument("--out", help="output directory for .py scripts (passed as sys.argv[1]) or output dir/base for .typ")
     ap.add_argument("--png", help="output PNG path (default: next to the input)")
     ap.add_argument("--dpi", type=int, default=300)
     ap.add_argument("--pdf", action="store_true", help="SVG input: also write a PDF next to it")
@@ -290,15 +371,34 @@ def main(argv=None):
     ap.add_argument("--no-render", action="store_true")
     ap.add_argument("--quiet", action="store_true", help="only print problems and output paths")
     ap.add_argument("--strict", action="store_true", help="fail with exit 1 on any ERROR or WARN (not just ERROR)")
-    a = ap.parse_args(argv)
+    a = ap.parse_args(raw_argv)
+
+    journal = None
+    if a.journal:
+        try:
+            journal = resolve_journal_name(a.journal)
+        except KeyError as e:
+            print(f"error: {e}", file=sys.stderr)
+            return 1
+
     ext = os.path.splitext(a.figure)[1].lower()
     base = os.path.splitext(a.figure)[0]
     png = a.png or base + ".png"
 
+    if ext == ".py":
+        return _run_python_figure(a, raw_argv, journal)
+
     if ext == ".typ":
         from scifig.typstbuild import compile_typst
         fmts = ("svg", "pdf") if a.no_render else ("svg", "pdf", "png")
-        res = compile_typst(a.figure, formats=fmts, ppi=a.dpi, journal=a.journal, quiet=a.quiet)
+        typ_out = None
+        if a.out:
+            if os.path.isdir(a.out) or a.out.endswith(os.sep):
+                os.makedirs(a.out, exist_ok=True)
+                typ_out = os.path.join(a.out, os.path.basename(base))
+            else:
+                typ_out = a.out
+        res = compile_typst(a.figure, out=typ_out, formats=fmts, ppi=a.dpi, journal=journal, quiet=a.quiet)
         issues = list(res["issues"]) + _check_siblings(a.figure, ext, res["paths"])
         png = res["paths"].get("png")
         if a.quiet:
@@ -307,13 +407,14 @@ def main(argv=None):
         elif len(issues) > len(res["issues"]):
             _print_issues(issues[len(res["issues"]):])
         if a.cvd and png and "{p}" not in png:
-            cvd_montage(png, base + ".cvd.png")
-            print(f"cvd: {base}.cvd.png")
+            cvd_out = os.path.splitext(png)[0] + ".cvd.png"
+            cvd_montage(png, cvd_out)
+            print(f"cvd: {cvd_out}")
         return 1 if _has_blocking(issues, a.strict) else 0
 
     if ext == ".pdf":
         from scifig.pdflint import lint_pdf
-        issues, stats = lint_pdf(a.figure, a.journal or "nature")
+        issues, stats = lint_pdf(a.figure, journal or "nature")
         issues += _check_siblings(a.figure, ext)
         backend = None
         if a.no_render:
@@ -337,7 +438,7 @@ def main(argv=None):
             print(f"cvd: {base}.cvd.png")
         return 1 if _has_blocking(issues, a.strict) else 0
 
-    issues, stats = lint_svg(a.figure, a.journal or "nature")
+    issues, stats = lint_svg(a.figure, journal or "nature")
     issues += _check_siblings(a.figure, ext)
     backend = None
     if a.no_render:

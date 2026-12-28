@@ -1,3 +1,8 @@
+#!/usr/bin/env python3
+# /// script
+# requires-python = ">=3.10"
+# dependencies = ["numpy", "matplotlib>=3.8", "pillow", "pdfplumber", "scipy"]
+# ///
 """Example: benchmark figure — grouped bars, accuracy/cost trade-off, sensitivity heatmap,
 per-seed distributions. Synthetic data. Run: python examples/fig_benchmarks.py [out_dir]"""
 import os

@@ -1,0 +1,14 @@
+{
+  "v": 3,
+  "createdOnFiles": { "v": 1, "at": "2026-12-28T16:00:00Z" },
+  "title": "Workspace Feature Cards — Desktop & Compact",
+  "launch": { "view": "canvas" },
+  "pages": [],
+  "boards": {
+    "Main.dc.html": { "x": 0, "y": 0, "w": 960, "h": 600, "title": "Main — Workspace Overview Grid" },
+    "CompactCard.dc.html": { "x": 1040, "y": 0, "w": 360, "h": 520, "title": "Compact — Sidebar Summary Card" }
+  },
+  "order": ["Main.dc.html", "CompactCard.dc.html"],
+  "notes": {},
+  "designSystems": []
+}

@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Sidebar Summary Card</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body { margin: 0; }
+</style>
+</helmet>
+<div style="width: 360px; height: 520px; box-sizing: border-box; padding: 28px; background: #ffffff; color: #0f172a; font-family: system-ui, -apple-system, BlinkMacSystemFont, sans-serif; display: flex; flex-direction: column; justify-content: space-between; border: 1px solid #e2e8f0">
+  <div style="display: flex; flex-direction: column; gap: 20px">
+    <div style="display: flex; align-items: center; justify-content: space-between">
+      <div style="display: flex; align-items: center; gap: 10px">
+        <div style="width: 32px; height: 32px; border-radius: 8px; background: {{accent}}; display: flex; align-items: center; justify-content: center">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"></rect><rect x="14" y="3" width="7" height="7" rx="1.5"></rect><rect x="3" y="14" width="7" height="7" rx="1.5"></rect><path d="M14 17.5h7M17.5 14v7"></path></svg>
+        </div>
+        <span style="font-size: 15px; font-weight: 700">Atlas Studio</span>
+      </div>
+      <span style="padding: 4px 10px; border-radius: 999px; background: #f1f5f9; color: #334155; font-size: 12px; font-weight: 600">Synced</span>
+    </div>
+
+    <div style="display: flex; flex-direction: column; gap: 6px">
+      <h1 style="margin: 0; font-size: 22px; line-height: 1.25; font-weight: 700; letter-spacing: -0.01em">Workspace Summary</h1>
+      <p style="margin: 0; font-size: 14px; line-height: 1.45; color: #475569">Compact inspector view for sidebars, mobile previews, and release checklists.</p>
+    </div>
+
+    <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px">
+      <div style="padding: 14px; border-radius: 10px; background: #f8fafc; border: 1px solid #e2e8f0; display: flex; flex-direction: column; gap: 4px">
+        <span style="font-size: 22px; font-weight: 700; color: {{accent}}">12</span>
+        <span style="font-size: 12px; color: #475569">Artboards</span>
+      </div>
+      <div style="padding: 14px; border-radius: 10px; background: #f8fafc; border: 1px solid #e2e8f0; display: flex; flex-direction: column; gap: 4px">
+        <span style="font-size: 22px; font-weight: 700; color: #0f172a">3</span>
+        <span style="font-size: 12px; color: #475569">Open threads</span>
+      </div>
+    </div>
+
+    <div style="display: flex; flex-direction: column; gap: 10px">
+      <div style="display: flex; align-items: center; gap: 10px; font-size: 14px; color: #1e293b">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="{{accent}}" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6L9 17l-5-5"></path></svg>
+        <span>Schema check passing</span>
+      </div>
+      <div style="display: flex; align-items: center; gap: 10px; font-size: 14px; color: #1e293b">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="{{accent}}" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6L9 17l-5-5"></path></svg>
+        <span>SVG icons &amp; accessible contrast</span>
+      </div>
+      <div style="display: flex; align-items: center; gap: 10px; font-size: 14px; color: #1e293b">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="{{accent}}" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6L9 17l-5-5"></path></svg>
+        <span>Shared accent tweak lever</span>
+      </div>
+    </div>
+  </div>
+
+  <div style="display: flex; flex-direction: column; gap: 10px">
+    <button type="button" style="width: 100%; height: 44px; border-radius: 10px; border: none; background: {{accent}}; color: #ffffff; font-size: 14px; font-weight: 600; cursor: pointer" style-hover="opacity: 0.9">Open interactive canvas</button>
+    <button type="button" style="width: 100%; height: 40px; border-radius: 10px; border: 1px solid #cbd5e1; background: #ffffff; color: #0f172a; font-size: 13px; font-weight: 600; cursor: pointer" style-hover="background: #f1f5f9">Export PNG / PDF / HTML</button>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#1A5FA0","options":["#1A5FA0","#0F766E","#CF5B2A","#4F46E5"]},"$preview":{"width":360,"height":520}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return { accent: this.props.accent ?? '#1A5FA0' };
+  }
+}
+</script>
+</body>
+</html>

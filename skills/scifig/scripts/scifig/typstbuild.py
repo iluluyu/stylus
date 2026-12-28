@@ -26,6 +26,7 @@ EMBEDDED_TYP: str | None = None          # standalone bundles put the scifig.typ
 FONT_PREFERENCE = ["Arial", "Helvetica", "Liberation Sans", "Arimo", "TeX Gyre Heros"]
 _NOISE = re.compile(r"unknown font family")
 _cache: dict = {}
+_RECORD_RESULTS: list | None = None
 
 
 def library_source() -> str:
@@ -168,6 +169,7 @@ def compile_typst(path, out=None, formats=("svg", "pdf", "png"), ppi=300, root=N
     """
     import glob
     from .pdflint import lint_pdf
+    from .style import resolve_journal_name
     from .svgtools import lint_svg, unpack_embedded_svgs
 
     path = os.path.abspath(path)
@@ -201,8 +203,18 @@ def compile_typst(path, out=None, formats=("svg", "pdf", "png"), ppi=300, root=N
                 _flatten_png(target)
         written[fmt] = target
     if journal is None:
-        m = re.search(r'journal:\s*"(\w+)"', open(path, encoding="utf-8").read())
-        journal = m.group(1) if m else "nature"
+        with open(path, encoding="utf-8") as fh:
+            src_txt = fh.read()
+        m_setup = re.findall(r'setup\.with\([^)]*journal:\s*"([\w-]+)"', src_txt, flags=re.S)
+        if m_setup:
+            journal = m_setup[-1]
+        else:
+            m_all = re.findall(r'journal:\s*"([\w-]+)"', src_txt)
+            journal = m_all[-1] if m_all else "nature"
+    try:
+        journal = resolve_journal_name(journal)
+    except KeyError:
+        pass
     issues = []
     stats = {}
     if lint:
@@ -235,10 +247,13 @@ def compile_typst(path, out=None, formats=("svg", "pdf", "png"), ppi=300, root=N
             print(report(issues))
         if "png" in written:
             print(f"next: view {written['png']} and check it against SKILL.md §4 (Visual self-critique)")
+    res = {"paths": written, "issues": issues, "size_mm": stats.get("size_mm")}
+    if _RECORD_RESULTS is not None:
+        _RECORD_RESULTS.append(res)
     enforce_strict = strict or os.environ.get("SCIFIG_STRICT") == "1"
     if enforce_strict and any(i[0] in ("ERROR", "WARN") for i in issues):
         raise RuntimeError(f"scifig strict lint failed for {base} — resolve all ERROR/WARN items above")
-    return {"paths": written, "issues": issues, "size_mm": stats.get("size_mm")}
+    return res
 
 
 def typst_figure(source, out, files=None, **kw):

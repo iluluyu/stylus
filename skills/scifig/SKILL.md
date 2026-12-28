@@ -1,6 +1,6 @@
 ---
 name: scifig
-description: "Publication-grade (Nature / Science / NeurIPS) scientific vector figures as PDF, SVG, and PNG using Python (matplotlib) for data plots and Typst for schematics and multi-panel composition. Triggers: 科研绘图、论文数据图、实验结果图、方法示意图、算法流程图、多子图拼版、出版级矢量图, convergence curves, ablations, heatmaps, CD diagrams, flowcharts, Figure 1. Always use scifig for code-reproducible quantitative plots or pure-vector journal PDFs; use sibling skill `design` for interactive browser WYSIWYG layout exploration, and `slides` for 16:9 talk decks."
+description: "Specialized publication-grade scientific figure compiler (Nature / APS PRL-PRX / Science / NeurIPS) emitting exact journal-mm vector PDF, unpacked SVG, and PNG via Python (matplotlib) for quantitative data plots and Typst for schematics and multi-panel composition. Triggers: 科研绘图、论文数据图、实验结果图、方法示意图、算法流程图、多子图拼版、出版级矢量图, convergence curves, ablations, heatmaps, CD diagrams, flowcharts, Figure 1. Complements general-purpose sibling `design` (interactive visual design & infinite `.dc.html` canvas for UI, posters, freeform multi-board exploration, and collaborative sketching): use `scifig` for code-reproducible data plots and exact journal-mm vector schematics/compositions — its unpacked `.svg` outputs drop directly into `design`, `slides`, and `markdown-preview`."
 license: MIT
 compatibility: "Python 3.10+ (numpy, matplotlib >= 3.8, Pillow, pdfplumber); Typst >= 0.13 for schematics and multi-panel composition"
 metadata:
@@ -18,7 +18,7 @@ lint, and a PNG preview is rendered so you can **actually look at it**.
 **Fastest Path to Clean Visual:**
 1. Copy the closest template from `examples/` (`fig_optimization.py`, `fig_benchmarks.py`, `fig_method.typ`, `fig_flowchart.typ`, `fig1_overview.py`).
 2. Build at exact final print mm size (`sf.use("<journal>")` / `sf.setup.with(journal: ...)`).
-3. Run `sf.save(...)` (Python) or `python <skill>/scripts/check.py <file>.typ --strict` (Typst) to compile SVG/PDF/PNG + lint.
+3. Run the unified 1-command build & gate: `python3 <skill>/scripts/check.py <fig.{py,typ,svg,pdf}> --strict` (auto-resolves `.py` dependencies via `uv run` when `uv` is installed, emits `.svg`/`.pdf`/`.png`, and runs all lints).
 4. Open the rendered PNG with Read, run the §4 Visual Self-Critique Checklist, fix **every** `ERROR`/`WARN` and visual flaw in the same turn, and re-verify until `--strict` passes clean.
 
 Two languages, one design system (same palette, journal profiles, and rules):
@@ -56,7 +56,7 @@ Colors:   method -> color mapping (same METHODS order in every figure file); "ou
 | Method schematics, flowcharts, framework / algorithm diagrams | `scripts/scifig.typ` (Typst) | `references/typst-schematics.md` (design + full API + 8 patterns) |
 | Multi-panel composition (Python/Typst/mixed) or journal specs | `sf.mosaic` / `sf.typst_figure` | `references/layout-and-journals.md` *(add only when needed)* |
 | Custom palettes, CVD checks, or Illustrator/Inkscape/Figma editing | `scifig.palette` / `.svg`/`.pdf` | `references/color-and-postedit.md` *(add only when needed)* |
-| Interactive browser WYSIWYG sketching: drag nodes/arrows and compare layout variants in `project/canvas.json` + `.dc.html` (browser PDF is raster + selectable text; use `scifig` for pure-vector PDFs) | sibling skill `design` | its `SKILL.md` and `references/scientific.md` |
+| General-purpose interactive visual design & infinite `.dc.html` canvas: UI, posters, freeform multi-board layout exploration, and collaborative sketching (`scifig` is the specialized scientific figure compiler; its unpacked `.svg` outputs drop directly into `design`, `slides`, and `markdown-preview`) | sibling skill `design` | its `SKILL.md` and `references/scientific-profile.md` |
 
 Target look: glance at `examples/gallery/*.png` when unsure what "good" looks like.
 
@@ -65,10 +65,11 @@ Target look: glance at `examples/gallery/*.png` when unsure what "good" looks li
 1. **Build at final print size.** Python: `sf.use("nature")`, then `sf.subplots(width="single", height=60)` /
    `sf.mosaic("ab;cd", width="double", height=110)`. Typst: `#show: sf.setup.with(journal: "nature", width: "double")`.
    Figures are in mm, text and lines in pt. **Never rescale afterwards** — scaling changes every font size.
-2. **Build + lint (SVG-first).** Python: `sf.save(fig, "out/fig2")` → `.svg` `.pdf` `.png` + matplotlib & PDF lint.
-   Typst: `python <skill>/scripts/check.py out/fig1.typ --strict` → `.svg` (native vector with embedded sub-panel SVGs unpacked into live `<g>` groups) + `.pdf` + `.png` + geometry & PDF/SVG lint (works even without `matplotlib`/`numpy`).
-   Mixed: `sf.typst_figure(LAYOUT, "out/fig1", files={"panel_c.svg": panel_c})` embeds `.svg` sub-panels so `.svg` stays pure unpacked vector `<g>` DOM and `.pdf` keeps real TrueType text.
-   Any external PDF / SVG: `python <skill>/scripts/check.py fig.svg --strict --cvd`.
+2. **Build + lint (unified 1-command, SVG-first).** Run `python3 <skill>/scripts/check.py <fig.{py,typ,svg,pdf}> --strict [--out DIR] [--cvd]`:
+   - `.py` plots/mixed figures: executes the script (auto-delegating via `uv run` when system Python lacks `matplotlib`/`numpy`), records every `sf.save` / `sf.typst_figure` output, and gates on zero `ERROR`/`WARN`.
+   - `.typ` schematics: compiles `.svg` (native vector with embedded sub-panel SVGs unpacked into live `<g>` groups) + `.pdf` + `.png` + geometry & PDF/SVG lint (zero Python deps required).
+   - Mixed (`sf.typst_figure(..., files={"panel_c.svg": panel_c})`): keeps `.svg` pure unpacked vector `<g>` DOM and `.pdf` with real TrueType text.
+   - Any external `.svg` / `.pdf`: runs print-size lint + sibling freshness check + optional `--cvd` preview.
 3. **Look & Self-Critique.** Open the rendered PNG with Read (crop/zoom with PIL when needed). Lint catches mechanical faults (overlap, clipping, font size, lines through text, default colors); verify all 6 items before delivering:
    - **Message (Squint test)**: Thumbnail salient element = evidence for the 1-sentence brief (never a legend, grid, or baseline); "Ours" visually prominent (color + width/bold); 1 question per panel; readable without caption (units + direct method labels).
    - **Data honesty**: Multi-seed variability shown (median + IQR, mean + 95% CI, or raw points; `n` and band meaning in caption); bars start at 0 (no cropped ranges); fair x-axis budget (wall-clock/evals vs iterations); identical method→color and name across all panels.
@@ -98,7 +99,7 @@ Target look: glance at `examples/gallery/*.png` when unsure what "good" looks li
 ```python
 import sys; sys.path.insert(0, "<skill>/scripts")
 import numpy as np, scifig as sf
-sf.use("nature")                                        # nature|science|cell|pnas|ieee|neurips|icml|cvpr
+sf.use("nature")                                        # nature|aps(prl/pra/prx)|science|cell|pnas|ieee|neurips|icml|cvpr
 colors = sf.method_colors(["SGD", "Adam", "Ours"], highlight="Ours")
 runs = {m: np.abs(np.random.randn(10, 200)).cumsum(1)[:, ::-1] / 100 for m in colors}   # (seeds, steps)
 fig, ax = sf.subplots(width="single", height=58)

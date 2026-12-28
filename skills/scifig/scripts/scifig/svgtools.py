@@ -450,12 +450,14 @@ def _is_svg_image_href(href: str) -> bool:
 
 def lint_svg(path: str, journal: str = "nature"):
     """Pure-Python SVG lint (zero numpy/matplotlib). Returns (issues, stats)."""
-    from .style import JOURNALS, Journal
+    from .style import JOURNALS, Journal, resolve_journal_name
     if isinstance(journal, Journal):
         j = journal
     else:
-        key = str(journal).lower()
-        j = JOURNALS.get(key) or next((v for v in JOURNALS.values() if v.name.lower() == key), JOURNALS["nature"])
+        try:
+            j = JOURNALS[resolve_journal_name(str(journal))]
+        except KeyError:
+            j = JOURNALS["nature"]
 
     issues = []
     add = lambda lvl, code, msg: issues.append((lvl, code, msg))  # noqa: E731

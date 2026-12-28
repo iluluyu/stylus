@@ -1,3 +1,8 @@
+#!/usr/bin/env python3
+# /// script
+# requires-python = ">=3.10"
+# dependencies = ["numpy", "matplotlib>=3.8", "pillow", "pdfplumber", "scipy"]
+# ///
 """Figure 1 in ONE file: method overview (a, Typst), algorithm flowchart (b, Typst) and wall-clock
 convergence (c, matplotlib), composed by Typst into one vector PDF / SVG at double-column width.
 

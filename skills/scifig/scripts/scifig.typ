@@ -21,6 +21,8 @@
 #let journals = (
   nature: (widths: (single: 89mm, onehalf: 120mm, onehalf-wide: 136mm, double: 183mm),
     max-height: 170mm, size: 7pt, small: 6pt, label: 8pt, min: 5pt, case: "lower"),
+  aps: (widths: (single: 86mm, onehalf: 129mm, double: 178mm),
+    max-height: 225mm, size: 7.5pt, small: 6.5pt, label: 8pt, min: 5.5pt, case: "lower"),
   science: (widths: (single: 55mm, onehalf: 120mm, double: 175mm),
     max-height: 220mm, size: 7pt, small: 6pt, label: 8pt, min: 5pt, case: "upper"),
   cell: (widths: (single: 85mm, onehalf: 114mm, double: 174mm),
@@ -37,8 +39,18 @@
     max-height: 220mm, size: 8pt, small: 7pt, label: 9pt, min: 6pt, case: "lower"),
 )
 
+#let _journal-aliases = (
+  prl: "aps", pra: "aps", prb: "aps", prc: "aps", prd: "aps", pre: "aps",
+  prx: "aps", prresearch: "aps", rmp: "aps",
+  iclr: "neurips", iccv: "cvpr", eccv: "cvpr",
+)
+#let _resolve-journal(name) = {
+  let k = lower(name)
+  _journal-aliases.at(k, default: k)
+}
+
 #let _config = state("scifig-config", (journal: "nature"))
-#let _profile() = journals.at(_config.get().journal)   // call inside `context`
+#let _profile() = journals.at(_resolve-journal(_config.get().journal))   // call inside `context`
 
 // Arial-metric fonts. check.py / sf.compile_typst pass the installed one as --input sf-font=...,
 // which also silences Typst's "unknown font family" warnings for the others.
@@ -115,9 +127,10 @@
 /// Page = one figure at print size: fixed column width, height fits the content, transparent.
 /// width: "single" | "onehalf" | "double" (journal widths) or a length / number in mm.
 #let setup(journal: "nature", width: "double", height: auto, margin: 3pt, math: "sans", body) = {
-  assert(journal in journals, message: "scifig: unknown journal '" + journal + "': "
-    + journals.keys().join(", "))
-  let j = journals.at(journal)
+  let jkey = _resolve-journal(journal)
+  assert(jkey in journals, message: "scifig: unknown journal '" + journal + "': "
+    + journals.keys().join(", ") + " (aliases: " + _journal-aliases.keys().join(", ") + ")")
+  let j = journals.at(jkey)
   let w = if type(width) == str {
     assert(width in j.widths, message: "scifig: width '" + width + "' not in " + j.widths.keys().join(", "))
     j.widths.at(width)
@@ -125,7 +138,7 @@
   set page(width: w, height: height, margin: (x: 0pt, y: margin), fill: none)
   set text(font: sans, size: j.size, fill: ink, lang: "en", hyphenate: false)
   set par(leading: 0.3em, spacing: 0.6em, justify: false)
-  _config.update((journal: journal))
+  _config.update((journal: jkey))
   show: _math-rules.with(math, j.min)
   align(center, body)
 }

@@ -1,3 +1,8 @@
+#!/usr/bin/env python3
+# /// script
+# requires-python = ">=3.10"
+# dependencies = ["numpy", "matplotlib>=3.8", "pillow", "pdfplumber", "scipy"]
+# ///
 """Example: a 6-panel double-column results figure for an optimization paper.
 
 Run:  python examples/fig_optimization.py  [out_dir]

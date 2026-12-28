@@ -69,13 +69,14 @@ guides before submission and keep `JOURNALS` in `scripts/scifig/style.py` and `j
 | Profile | Widths (mm) | Max height | Text size | Minimum | Panel labels |
 |---|---|---|---|---|---|
 | `nature` (Nature, Nat. Mach. Intell., Nat. Comput. Sci.…) | single 89 · 1.5-col 120/136 · double 183 | 170 (w/ legend; full page 247) | 5–7 pt | 5 pt | 8 pt bold lowercase a b c |
+| `aps` (APS / REVTeX 4.2; aliases: `prl`, `pra`–`pre`, `prx`, `prresearch`, `rmp`) | single 86.0 (`3.375 in`) · 1.5-col 129.0 · double 178.0 (`7.0 in`) | 225 | 6.5–9 pt (body 7.5 pt) | 5.5 pt | 8 pt bold lowercase a b c / (a) |
 | `science` (Science, Sci. Adv.) | 55 · 120 · 175 | ~220 | 6–8 pt | 5 pt | bold uppercase A B C |
 | `cell` (Cell Press) | 85 · 114 · 174 | ~225 | 6–8 pt | 5 pt | bold uppercase |
 | `pnas` | 87 · 114 · 178 | ~225 | 6–8 pt | 5 pt | bold uppercase |
 | `ieee` (Transactions) | 88.9 (3.5 in) · 181 (7.16 in) | ~230 | 8–9 pt | 6 pt | lowercase or (a) |
-| `neurips` (NeurIPS / ICLR, 1-col) | 139.7 (`\textwidth` 5.5 in); half 67 | — | 8–9 pt | 6 pt | lowercase |
-| `icml` | 82.6 (`\columnwidth`) · 171.5 (`\textwidth`) | — | 8–9 pt | 6 pt | lowercase |
-| `cvpr` (CVPR / ICCV / ECCV, 2-col) | 82.6 · 174.6 | — | 8–9 pt | 6 pt | lowercase |
+| `neurips` (NeurIPS / ICLR, 1-col; alias: `iclr`) | 139.7 (`\textwidth` 5.5 in); half 67 | 200 | 8–9 pt | 6 pt | lowercase |
+| `icml` | 82.6 (`\columnwidth`) · 171.5 (`\textwidth`) | 220 | 8–9 pt | 6 pt | lowercase |
+| `cvpr` (CVPR / ICCV / ECCV, 2-col; aliases: `iccv`, `eccv`) | 82.6 · 174.6 | 220 | 8–9 pt | 6 pt | lowercase |
 
 ### Nature essentials
 - Arial/Helvetica; text 5–7 pt; panel labels 8 pt bold, upright, lowercase; panels in alphabetical order with minimal white space.

@@ -6,9 +6,9 @@ English | [简体中文](README.md)
 
 # stylus
 
-**Academic writing, scientific figures, presentations, and interactive review skills for AI coding agents** (9 orthogonal skills) — packaged as [Agent Skills](https://agentskills.io/specification) for Claude Code, Codex, Zed, dsh, zcode, opencode, pi, and other compatible environments.
+**Academic writing, scientific figures, general visual design, presentations, and interactive review skills for AI coding agents** (9 orthogonal skills) — packaged as [Agent Skills](https://agentskills.io/specification) for Claude Code, Codex, Zed, dsh, zcode, opencode, pi, and other compatible environments.
 
-stylus helps researchers **write clearly, draw clearly, present clearly, and review efficiently**. Every skill installs and runs independently: writing guides need zero runtime dependencies, scientific plotting pairs Python with Typst, native canvases ship a bundled local editor, slide decks export offline HTML and editable PPTX, and interactive preview & review run on standalone CLIs (MarkInk / TeXInk).
+stylus helps researchers and builders **write clearly, draw clearly, design cleanly, present clearly, and review efficiently**. Every skill installs and runs independently: writing guides need zero runtime dependencies, publication-grade scientific plotting pairs Python with Typst, the general infinite canvas delegates to the standalone [Open Artifacts](https://github.com/openartifactsai/open-artifacts) CLI (`@openartifactsai/cli`), slide decks export offline HTML and editable PPTX, and interactive preview & review run on standalone CLIs (MarkInk / TeXInk).
 
 ## Skills
 
@@ -18,8 +18,8 @@ stylus helps researchers **write clearly, draw clearly, present clearly, and rev
 | [scientific-paper-writing](skills/scientific-paper-writing/) | English journal writing: Whitesides structure, Gopen & Swan sentence flow, and Manchester Phrasebank, with Fast and Learn modes. | Planning, drafting, restructuring, or polishing high-impact journal manuscripts (PRL, Nature portfolio, PRX, etc.). |
 | [math-writing](skills/math-writing/) | Mathematical writing standards: proof prose structure, equation grammar & punctuation, notation consistency, and Four-C review criteria. | Drafting, revising, translating, or reviewing mathematical theorems, proofs, derivations, and LaTeX math prose. |
 | [clear-writing](skills/clear-writing/) | Clear English & Chinese writing: inspired by Karpathy's ASD-STE100 suggestion, covering concise sentences, active voice, consistent terms, and anti-AI-filler rules. | Writing or rewriting clear technical explanations, docs, tutorials, plain-language ZH/EN prose, or strict STE drafts. |
-| [scifig](skills/scifig/) | Publication-grade vector figures: Python (`matplotlib`) for data plots, Typst for schematics and multi-panel composition, with automated linting and preview. | Creating journal-spec results plots, algorithm flowcharts, method overviews, and composite figures. |
-| [design](skills/design/) | Native scientific composition canvas: based on claude-design (v2.12.1), authoring `canvas.json` and `.dc.html` with a bundled prebuilt local editor. | Collaboratively crafting paper Figure 1, architecture diagrams, mechanisms, and graphical abstracts. |
+| [scifig](skills/scifig/) | Specialized publication-grade scientific figure compiler: Python (`matplotlib`) for quantitative data plots, Typst for pure-vector schematics and multi-panel composition (Nature / Science / APS (PRL) / NeurIPS profiles), with unified `check.py` (`.py`/`.typ`/`.svg`/`.pdf`) verification and preview. | Creating code-reproducible journal results plots, algorithm flowcharts, pure-vector PDF method overviews, and composite figures. |
+| [design](skills/design/) | General visual design & infinite artboard canvas: powered by standalone [Open Artifacts](https://github.com/openartifactsai/open-artifacts) (`@openartifactsai/cli`), authoring `canvas.json` + `.dc.html` multi-board canvases with live comments and an opt-in scientific sketch profile. | Crafting UI screens & clickable prototypes, web/landing/poster/card layouts, architecture diagrams, design-system explorations, and collaborative scientific figure layout sketches. |
 | [slides](skills/slides/) | Research speaker decks: narrative-driven 16:9 presentations using HTML `deck-stage`, with offline browser preview and export to PDF or editable PPTX. | Building lab meeting updates, conference talks, defense decks, and lecture slides. |
 | [markdown-preview](skills/markdown-preview/) | Offline interactive Markdown visual canvas & review guide (powered by [MarkInk](https://github.com/iluluyu/markink)): Vue 3, `<math-expand>` derivations, theme-aware SVG, sandboxed HTML, bi-directional links, and multi-turn review. | Turning complex notes into readable interactive canvases, single-file offline HTML, or multi-turn browser review sessions. |
 | [tex-preview](skills/tex-preview/) | Local LaTeX SyncTeX preview & review workflow (powered by [TeXInk](https://github.com/iluluyu/texink)): PDF↔TeX two-way jump, dark-paper mode, box/pen annotations, and live SSE replies. | Compiling, previewing, and running multi-turn collaborative reviews on single or multi-paper LaTeX projects (plus Markdown notes). |
@@ -29,7 +29,7 @@ stylus helps researchers **write clearly, draw clearly, present clearly, and rev
 ### Zero-Conflict 3×3 Orthogonal Layering
 
 - **Writing & Manuscript**: `qpaper` (LaTeX/REVTeX templates, macros & citations) · `scientific-paper-writing` (English journal narrative & Fast/Learn revision) · `math-writing` (proof prose & Four-C math review) · `clear-writing` (clear EN/ZH technical prose & anti-AI-filler)
-- **Figures & Decks**: `scifig` (Python+Typst publication-grade vector plots & schematics) · `design` (native local-editor collaborative composition canvases) · `slides` (16:9 HTML speaker decks & editable PPTX)
+- **Visual Design, Figures & Decks**: `design` (general visual design & infinite artboard canvas for UI/prototypes/posters/diagrams and scientific layout sketching) · `scifig` (specialized publication-grade scientific figure compiler: Python+Typst pure-vector plots & multi-panel PDFs) · `slides` (16:9 HTML speaker decks & editable PPTX)
 - **Interactive Reading & Review Desk**: `markdown-preview` (MarkInk interactive visual explainers) · `tex-preview` (TeXInk PDF↔TeX SyncTeX review desk)
 
 ### Unified 3-State Review Loop & Shared Workspace
@@ -42,7 +42,7 @@ your-project/
 ├── notes/                 # Markdown notes and interactive canvases
 └── designs/               # Maintained by Agent & tools (kept out of host README/docs)
     ├── ROADMAP.md         # Agent-maintained map: canvases ↔ manuscript sections, exports, status
-    ├── fig1-overview/     # Native design canvas (project/canvas.json)
+    ├── fig1-overview/     # Interactive design canvas (project/canvas.json)
     └── rev/               # Shared MarkInk & TeXInk review state (auto-gitignored)
         ├── index.json     # Active entries, launch flags & open/replied/resolved counts
         ├── history.git/   # Local bare Git review history (one branch per TeX/MD doc)
@@ -116,14 +116,15 @@ npx degit iluluyu/stylus/skills/math-writing ~/.agents/skills/math-writing
 Each skill declares its own runtime requirements:
 
 - **qpaper / scientific-paper-writing / math-writing / clear-writing**: Pure Markdown rules and reference checklists with no runtime dependencies; `qpaper` also bundles minimal starter `.tex`/`.bib` templates under [skills/qpaper/assets/](skills/qpaper/assets/) and uses your local TeX toolchain for optional build checks.
-- **scifig**: Uses Python (`matplotlib`, `numpy` for data plots) and Typst (for schematics and multi-panel composition); validate an example figure:
+- **scifig**: Uses Python (`matplotlib`, `numpy` for quantitative data plots) and Typst (for pure-vector schematics and multi-panel composition), supporting `aps`/`prl`, Nature, NeurIPS, and related journal specs; unified `check.py` verifies `.py`/`.typ`/`.svg`/`.pdf` artifacts:
   ```bash
   python skills/scifig/scripts/check.py skills/scifig/examples/fig_method.typ
   ```
   See [scifig SKILL.md](skills/scifig/SKILL.md) for full environment and font requirements.
-- **design**: Requires Node.js 20+. Bundles the complete precompiled editor; no `npm install` needed:
+- **design**: Requires Node.js 22.18+ and the standalone open-source CLI `@openartifactsai/cli` (editor and checker runtime stay external; no editor snapshot is bundled in this repo):
   ```bash
-  node skills/design/scripts/artifact.mjs open skills/design/examples/research-canvas
+  npm install -g @openartifactsai/cli
+  node skills/design/scripts/design.mjs open skills/design/examples/product-cards --json
   ```
 - **slides**: Requires Node.js 22.18+. Preview locally (open `http://127.0.0.1:4311/examples/research-deck/index.html`):
   ```bash
@@ -149,11 +150,11 @@ Each skill declares its own runtime requirements:
 - **scientific-paper-writing**: Built on Gopen & Swan's *The Science of Scientific Writing*, Whitesides' *Whitesides' Group: Writing a Paper*, and the University of Manchester *Academic Phrasebank*.
 - **math-writing**: Adapted from John M. Lee's *Guidelines for Writing Proofs* (University of Washington) and the Four-C academic review criteria.
 - **clear-writing**: Adapted from [ashryaagr/karpathy-output-style](https://github.com/ashryaagr/karpathy-output-style/tree/main/skills/clear-writing) (inspired by Andrej Karpathy's ASD-STE100 suggestion), extended with Simplified Chinese clear-writing rules; see [clear-writing provenance](skills/clear-writing/PROVENANCE.md).
-- **scifig**: Original Nature/Science/NeurIPS-style Python (`matplotlib`) + Typst (`@preview/fletcher`) scientific plotting system with automated lint scripts.
-- **design**: Built on `claude-design` from [baoyu-design v2.12.1](https://github.com/JimLiu/baoyu-design/tree/7db9784ac4f4974d78ab166c7db1c706c0481c3d), retaining the native canvas format, local editor, and scientific constraints.
-- **slides**: Built on the HTML `deck-stage` component and standalone PPTX export toolchain, informed by `claude-slides` presentation guidance from the same release.
+- **scifig**: Original Nature/Science/APS (PRL)/NeurIPS-style Python (`matplotlib`) + Typst (`@preview/fletcher`) publication-grade scientific figure compiler with unified `check.py` verification.
+- **design**: Original MIT general visual design skill, launcher, and examples delegating canvas editor and checker runtime to Apache-2.0 [`openartifactsai/open-artifacts`](https://github.com/openartifactsai/open-artifacts) (`@openartifactsai/cli`, evolved from `baoyu-design`); see [design provenance](skills/design/PROVENANCE.md).
+- **slides**: Built on the HTML `deck-stage` component and standalone PPTX export toolchain; see [slides provenance](skills/slides/PROVENANCE.md).
 - **markdown-preview / tex-preview**: Original human-Agent visual preview and 3-state review workflows paired with standalone open-source CLIs [MarkInk](https://github.com/iluluyu/markink) and [TeXInk](https://github.com/iluluyu/texink).
 
 ## License
 
-Original content and integration tools are licensed under [MIT](LICENSE). Upstream components, editor snapshots, and third-party libraries retain their respective terms; see [design provenance](skills/design/PROVENANCE.md) and [slides provenance](skills/slides/PROVENANCE.md).
+All files bundled in this repository are licensed under [MIT](LICENSE). External runtimes (`@openartifactsai/cli` under Apache-2.0 for `design`; see [design provenance](skills/design/PROVENANCE.md)) and `slides`'s upstream `deck-stage.js` and third-party dependencies retain their respective terms (see [slides provenance](skills/slides/PROVENANCE.md)).

@@ -99,16 +99,13 @@ def _count_hues(hexes, tol_deg=22.0, min_chroma=14.0) -> int:
 
 
 def _resolve_journal(journal):
-    from .style import Journal
+    from .style import Journal, resolve_journal_name
     if isinstance(journal, Journal):
         return journal
-    key = str(journal).lower()
-    if key in JOURNALS:
-        return JOURNALS[key]
-    for j in JOURNALS.values():
-        if j.name.lower() == key:
-            return j
-    return JOURNALS["nature"]
+    try:
+        return JOURNALS[resolve_journal_name(str(journal))]
+    except KeyError:
+        return JOURNALS["nature"]
 
 
 def lint_pdf(path: str, journal: str = "nature", page: int = 0):

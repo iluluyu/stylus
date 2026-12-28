@@ -22,6 +22,8 @@ _EXPORTS: dict[str, str] = {
     "use": ".style",
     "journal": ".style",
     "JOURNALS": ".style",
+    "JOURNAL_ALIASES": ".style",
+    "resolve_journal_name": ".style",
     "figsize": ".style",
     "subplots": ".style",
     "mosaic": ".style",

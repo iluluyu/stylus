@@ -19,6 +19,8 @@ from .pdflint import lint_pdf
 from .style import journal
 from .svgtools import tidy_svg
 
+_RECORD_RESULTS: list | None = None
+
 
 def _slug(s: str) -> str:
     s = re.sub(r"[$\\{}^_]", "", str(s))
@@ -183,7 +185,10 @@ def save(fig, path: str, formats=("svg", "pdf", "png"), png_dpi: int = 300, lint
             print(report(issues, header="lint"))
         if "png" in written:
             print(f"next: view {written['png']} and check it against SKILL.md §4 (Visual self-critique)")
+    res = {"paths": written, "issues": issues, "size_mm": (round(w, 1), round(h, 1))}
+    if _RECORD_RESULTS is not None:
+        _RECORD_RESULTS.append(res)
     enforce_strict = strict or os.environ.get("SCIFIG_STRICT") == "1"
     if enforce_strict and any(i.level in ("ERROR", "WARN") for i in issues):
         raise RuntimeError(f"scifig strict lint failed for {base} — resolve all ERROR/WARN items above")
-    return {"paths": written, "issues": issues, "size_mm": (round(w, 1), round(h, 1))}
+    return res

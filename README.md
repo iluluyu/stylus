@@ -6,9 +6,9 @@
 
 # stylus
 
-面向 AI 编码智能体的**学术写作、科研绘图、演示与交互审阅技能集**（共 9 个正交技能），遵循 [Agent Skills](https://agentskills.io/specification) 规范，适用于 Claude Code、Codex、Zed、dsh、zcode、opencode、pi 等兼容环境。
+面向 AI 编码智能体的**学术写作、科研绘图、通用视觉设计、演示与交互审阅技能集**（共 9 个正交技能），遵循 [Agent Skills](https://agentskills.io/specification) 规范，适用于 Claude Code、Codex、Zed、dsh、zcode、opencode、pi 等兼容环境。
 
-stylus 帮助科研人员**写清论文、画清方法、讲清研究、高效审阅**。每个技能均可独立安装与按需组合：写作规范零运行时依赖，科研绘图结合 Python 与 Typst，原生构图内置本地编辑器，演说幻灯片支持离线 HTML 与可编辑 PPTX，交互预览与审阅由独立 CLI（MarkInk / TeXInk）驱动。
+stylus 帮助研究者与创作者**写清论文、画清图表、排好视觉、讲清研究、高效审阅**。每个技能均可独立安装与按需组合：写作规范零运行时依赖，出版级科研制图结合 Python 与 Typst，通用无限画布委托独立 [Open Artifacts](https://github.com/openartifactsai/open-artifacts) CLI（`@openartifactsai/cli`）驱动，演说幻灯片支持离线 HTML 与可编辑 PPTX，交互预览与审阅由独立 CLI（MarkInk / TeXInk）驱动。
 
 ## 技能列表
 
@@ -18,8 +18,8 @@ stylus 帮助科研人员**写清论文、画清方法、讲清研究、高效�
 | [scientific-paper-writing](skills/scientific-paper-writing/) | 英文科研论文写作：融合 Whitesides 结构、Gopen & Swan 句式与曼彻斯特短语库，支持 Fast 与 Learn 双模式。 | 规划、起草、重构或润色高水平英文期刊稿件（PRL、Nature 系列、PRX 等）。 |
 | [math-writing](skills/math-writing/) | 数学写作规范：定理证明散文结构、公式语法标点、记号一致性与四 C（Correct/Clear/Consistent/Concise）审校。 | 撰写、修改、翻译或审校数学定理、证明推导与 LaTeX 数学段落。 |
 | [clear-writing](skills/clear-writing/) | 中英文清晰写作：借鉴 Karpathy 推荐的 ASD-STE100 原则，涵盖短句、主动语态、术语一致、拆解长定语与去 AI 腔。 | 撰写或改写简洁直接的中英文技术说明、文档教程、通俗解释或严格 STE 草稿。 |
-| [scifig](skills/scifig/) | 出版级矢量科研绘图：Python (`matplotlib`) 绘数据图，Typst 绘方法图与多面板拼版，内置自动 lint 与预览。 | 绘制期刊规格的实验结果图、算法流程图、方法总览图与多子图拼版。 |
-| [design](skills/design/) | 原生科研构图画布：基于 claude-design (v2.12.1)，用 `canvas.json` 与 `.dc.html` 构图，通过内置预编译本地编辑器人机共创。 | 人机协同打磨论文 Figure 1、系统架构图、机理示意图与图形摘要。 |
+| [scifig](skills/scifig/) | 出版级科研制图特化工具箱：Python (`matplotlib`) 绘定量数据图，Typst 绘纯矢量方法图与多面板拼版，支持 Nature / Science / APS (PRL) / NeurIPS 等期刊配置，内置统一 `check.py`（`.py`/`.typ`/`.svg`/`.pdf`）校验与预览。 | 绘制代码可复现的期刊定量结果图、算法流程图、纯矢量 PDF 方法总览与多子图拼版。 |
+| [design](skills/design/) | 通用视觉设计与无限画板画布：由独立 [Open Artifacts](https://github.com/openartifactsai/open-artifacts)（`@openartifactsai/cli`）驱动，以 `canvas.json` + `.dc.html` 编排多画板与实时批注协作，并附可选科研草图规范。 | 制作 UI 界面与可点击原型、网页/海报/卡片视觉排版、架构示意图、设计系统探索，以及人机协同科研配图草图。 |
 | [slides](skills/slides/) | 科研演说幻灯片：基于 HTML `deck-stage` 构建清晰叙事的 16:9 演示文稿，支持离线浏览与导出 PDF / 可编辑 PPTX。 | 制作组会报告、学术会议演讲、学位答辩幻灯片与课程讲义。 |
 | [markdown-preview](skills/markdown-preview/) | 离线交互式 Markdown 可视化画布与审阅指南（由 [MarkInk](https://github.com/iluluyu/markink) 驱动）：Vue 3、`<math-expand>` 公式展开、主题自适应 SVG、沙箱 HTML、双链与多轮批注。 | 将复杂方法/笔记做成易懂的交互画布、离线单文件 HTML，或在浏览器中多轮批注修订。 |
 | [tex-preview](skills/tex-preview/) | 本地 LaTeX 论文 SyncTeX 预览与审阅工作流（由 [TeXInk](https://github.com/iluluyu/texink) 驱动）：PDF↔TeX 双向跳转、暗纸阅读、框选/手绘批注与 SSE 实时回复。 | 单篇或多篇 LaTeX 论文（及混合 Markdown 笔记）的本地编译预览与多轮协同审阅。 |
@@ -29,7 +29,7 @@ stylus 帮助科研人员**写清论文、画清方法、讲清研究、高效�
 ### 零冲突 3×3 正交分层
 
 - **写作与稿件层**：`qpaper`（LaTeX/REVTeX 工程模板、宏与引用编译）· `scientific-paper-writing`（英文期刊叙事与 Fast/Learn 改稿）· `math-writing`（定理证明散文与四 C 数学审校）· `clear-writing`（中英文清晰技术写作与去 AI 腔）
-- **图表与演示层**：`scifig`（Python+Typst 出版级矢量数据图与流程图）· `design`（原生本地编辑器人机共创构图画布）· `slides`（16:9 HTML 演说幻灯片与可编辑 PPTX）
+- **视觉、图表与演示层**：`design`（通用视觉设计与无限画板协作画布，覆盖 UI/原型/海报/架构图及科研草图）· `scifig`（出版级科研制图特化编译器：Python+Typst 纯矢量数据图与多面板 PDF）· `slides`（16:9 HTML 演说幻灯片与可编辑 PPTX）
 - **交互阅读与批注层**：`markdown-preview`（MarkInk 交互解释画布）· `tex-preview`（TeXInk PDF↔TeX SyncTeX 审阅台）
 
 ### 统一三态审阅回路与共享工作区
@@ -42,7 +42,7 @@ your-project/
 ├── notes/                 # Markdown 笔记与交互画布
 └── designs/               # 由 Agent 与工具维护（不写入宿主 README/docs）
     ├── ROADMAP.md         # Agent 维护：画布 ↔ 论文章节、导出目标与状态
-    ├── fig1-overview/     # design 原生画布（project/canvas.json）
+    ├── fig1-overview/     # design 通用/科研交互画布（project/canvas.json）
     └── rev/               # MarkInk & TeXInk 共享审阅状态（自动 .gitignore）
         ├── index.json     # 活跃入口、启动参数与 open/replied/resolved 计数
         ├── history.git/   # 本地裸 Git 批注历史（每篇 TeX/MD 独立分支）
@@ -116,14 +116,15 @@ npx degit iluluyu/stylus/skills/math-writing ~/.agents/skills/math-writing
 各技能按需声明运行时依赖：
 
 - **qpaper / scientific-paper-writing / math-writing / clear-writing**：纯 Markdown 规则与参考清单，无额外运行依赖，安装后即可直接加载；其中 `qpaper` 在 [skills/qpaper/assets/](skills/qpaper/assets/) 内置最小 `.tex`/`.bib` 启动模板，本地存在 TeX 工具链时可用于编译检查。
-- **scifig**：使用 Python（`matplotlib`、`numpy` 等绘制数据图）与 Typst（绘制方法图与多面板拼版）；校验示例图：
+- **scifig**：使用 Python（`matplotlib`、`numpy` 等绘制定量数据图）与 Typst（绘制纯矢量方法图与多面板拼版），支持 `aps`/`prl`、Nature、NeurIPS 等期刊规格；统一 `check.py` 支持 `.py`/`.typ`/`.svg`/`.pdf` 校验：
   ```bash
   python skills/scifig/scripts/check.py skills/scifig/examples/fig_method.typ
   ```
   完整环境与字体要求见 [scifig SKILL.md](skills/scifig/SKILL.md)。
-- **design**：需要 Node.js 20+，内置完整预编译编辑器，无需 `npm install`：
+- **design**：需要 Node.js 22.18+ 与独立开源 CLI `@openartifactsai/cli`（编辑器与校验运行时外置，本仓不打包编辑器快照）：
   ```bash
-  node skills/design/scripts/artifact.mjs open skills/design/examples/research-canvas
+  npm install -g @openartifactsai/cli
+  node skills/design/scripts/design.mjs open skills/design/examples/product-cards --json
   ```
 - **slides**：需要 Node.js 22.18+。本地预览（访问 `http://127.0.0.1:4311/examples/research-deck/index.html`）：
   ```bash
@@ -149,11 +150,11 @@ npx degit iluluyu/stylus/skills/math-writing ~/.agents/skills/math-writing
 - **scientific-paper-writing**：源自 Gopen & Swan *The Science of Scientific Writing*、Whitesides *Whitesides' Group: Writing a Paper* 与曼彻斯特大学 *Academic Phrasebank*。
 - **math-writing**：改编自 John M. Lee *Guidelines for Writing Proofs*（华盛顿大学）及学术写作四 C 审校标准。
 - **clear-writing**：改编自 [ashryaagr/karpathy-output-style](https://github.com/ashryaagr/karpathy-output-style/tree/main/skills/clear-writing)（受 Andrej Karpathy 推荐 ASD-STE100 启发），补充简体中文清晰写作规范，详见 [clear-writing 来源说明](skills/clear-writing/PROVENANCE.md)。
-- **scifig**：面向 Nature/Science/NeurIPS 风格的原创 Python (`matplotlib`) + Typst (`@preview/fletcher`) 矢量科研绘图体系与自动检查脚本。
-- **design**：源自 [baoyu-design v2.12.1](https://github.com/JimLiu/baoyu-design/tree/7db9784ac4f4974d78ab166c7db1c706c0481c3d) 的 `claude-design`，保留原生画布、本地编辑器并适配科研规范。
-- **slides**：基于 HTML `deck-stage` 组件与独立 PPTX 导出工具链，参考同版本 `claude-slides` 演说规范。
+- **scifig**：面向 Nature/Science/APS (PRL)/NeurIPS 风格的原创 Python (`matplotlib`) + Typst (`@preview/fletcher`) 出版级矢量科研制图编译器与统一 `check.py` 自动校验脚本。
+- **design**：原创 MIT 通用视觉设计技能、启动器与示例，画布编辑器与校验运行时委托外部 Apache-2.0 项目 [openartifactsai/open-artifacts](https://github.com/openartifactsai/open-artifacts)（`@openartifactsai/cli`，演进自 `baoyu-design`），详见 [design 来源说明](skills/design/PROVENANCE.md)。
+- **slides**：基于 HTML `deck-stage` 组件与独立 PPTX 导出工具链，详见 [slides 来源说明](skills/slides/PROVENANCE.md)。
 - **markdown-preview / tex-preview**：原创人机协同可视化预览与三态审阅工作流，配套独立开源 CLI [MarkInk](https://github.com/iluluyu/markink) 与 [TeXInk](https://github.com/iluluyu/texink)。
 
 ## 许可证
 
-本项目原创内容与整合工具代码采用 [MIT](LICENSE) 许可证；上游组件、编辑器快照与第三方库保留各自条款，详见 [design 来源说明](skills/design/PROVENANCE.md) 与 [slides 来源说明](skills/slides/PROVENANCE.md)。
+本仓内所有自研及内置文件均采用 [MIT](LICENSE) 许可证；外部运行时 `@openartifactsai/cli` 采用 Apache-2.0（详见 [design 来源说明](skills/design/PROVENANCE.md)），`slides` 上游 `deck-stage.js` 及第三方依赖保留各自条款（详见 [slides 来源说明](skills/slides/PROVENANCE.md)）。

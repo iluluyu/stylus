@@ -2,14 +2,6 @@ MIT License
 
 Copyright (c) 2025 iluluyu
 
-Scope: only the original scientific additions (references/scientific.md,
-references/export-validation.md, examples/ and test/) and original local
-adaptation prose are covered by this grant. It does not cover the Anthropic
-instructions, reference suite, reconstructed editor, fonts or third-party code.
-Upstream local tooling is separately MIT under LICENSE.upstream. See NOTICE.md,
-PROVENANCE.md and scripts/editor/third-party-licenses.txt. This is not a
-package-wide MIT grant.
-
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
 in the Software without restriction, including without limitation the rights

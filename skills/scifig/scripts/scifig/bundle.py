@@ -37,26 +37,57 @@ def _version() -> str:
     return m.group(1) if m else "?"
 
 
+_DEFAULT_PEP723 = (
+    "# /// script\n"
+    '# requires-python = ">=3.10"\n'
+    '# dependencies = ["numpy", "matplotlib>=3.8", "pillow", "pdfplumber", "scipy"]\n'
+    "# ///\n"
+)
+
+
+def _extract_pep723(lines: list[str]) -> tuple[str | None, set[int]]:
+    """Return (pep723_block_text, line_indices) if a PEP 723 `# /// script` block exists."""
+    start = None
+    for idx, ln in enumerate(lines):
+        if re.match(r"^# /// script\s*$", ln):
+            start = idx
+        elif start is not None and re.match(r"^# ///\s*$", ln):
+            block = "".join(lines[start:idx + 1])
+            if not block.endswith("\n"):
+                block += "\n"
+            return block, set(range(start, idx + 1))
+    return None, set()
+
+
 def bundle_python(src_path: str, out_path: str, with_typst: bool | None = None) -> str:
     code = open(src_path, encoding="utf-8").read()
     tree = ast.parse(code)
     lines = code.splitlines(keepends=True)
-    doc_end = 0
+    skip_idx: set[int] = set()
+    if lines and lines[0].startswith("#!"):
+        skip_idx.add(0)
+    pep723, pep_idx = _extract_pep723(lines)
+    skip_idx |= pep_idx
     docstring = ""
-    if tree.body and isinstance(tree.body[0], ast.Expr) and isinstance(getattr(tree.body[0], "value", None), ast.Constant) \
-            and isinstance(tree.body[0].value.value, str):
+    if (tree.body and isinstance(tree.body[0], ast.Expr)
+            and isinstance(getattr(tree.body[0], "value", None), ast.Constant)
+            and isinstance(tree.body[0].value.value, str)):
+        doc_start = tree.body[0].lineno - 1
         doc_end = tree.body[0].end_lineno
-        docstring = "".join(lines[:doc_end])
-    shebang = lines[0] if lines and lines[0].startswith("#!") and not docstring else ""
-    body = lines[doc_end:] if docstring else lines[1 if shebang else 0:]
+        docstring = "".join(lines[doc_start:doc_end])
+        skip_idx |= set(range(doc_start, doc_end))
     futures, rest = [], []
-    for ln in body:
+    for idx, ln in enumerate(lines):
+        if idx in skip_idx:
+            continue
         if ln.startswith("from __future__ import"):
             futures.append(ln)
         elif re.match(r"\s*sys\.path\.(insert|append)\(.*scripts", ln):
             rest.append(re.sub(r"^(\s*)", r"\1# (standalone: scifig is embedded above) ", ln, count=1))
         else:
             rest.append(ln)
+    while rest and not rest[0].strip():
+        rest.pop(0)
     if with_typst is None:
         with_typst = bool(re.search(r"typst_figure|compile_typst", code))
 
@@ -69,6 +100,7 @@ def bundle_python(src_path: str, out_path: str, with_typst: bool | None = None) 
     stamp = _dt.date.today().isoformat()
     out = []
     out.append("#!/usr/bin/env python3\n")
+    out.append(pep723 or _DEFAULT_PEP723)
     if docstring:
         out.append(docstring if docstring.endswith("\n") else docstring + "\n")
     out.extend(futures)

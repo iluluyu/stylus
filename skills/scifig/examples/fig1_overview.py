@@ -35,7 +35,7 @@ sf.convergence(axins, {m: runs[m][:, :60] for m in METHODS}, x={m: time[m][:60] 
 axins.set_xlim(0, 12)
 axins.set_ylim(0.25, 2.6)
 # no panel label here: Typst labels a, b and c below, so all three share one style and alignment
-panel_c = sf.save(fig, os.path.join(out, "fig1_panel_c"), formats=("pdf", "png"))["paths"]["pdf"]
+panel_c = sf.save(fig, os.path.join(out, "fig1_panel_c"))["paths"]["svg"]
 
 # ---------------------------------------------------------------- panels a + b and the page (Typst)
 LAYOUT = r"""
@@ -108,7 +108,7 @@ LAYOUT = r"""
 #v(5pt)
 #grid(columns: (89mm, 89mm), column-gutter: 5mm,
   sf.panel("b", flowchart),
-  sf.panel("c", image("panel_c.pdf")),
+  sf.panel("c", image("panel_c.svg")),
 )
 """
-sf.typst_figure(LAYOUT, os.path.join(out, "fig1_overview"), files={"panel_c.pdf": panel_c})
+sf.typst_figure(LAYOUT, os.path.join(out, "fig1_overview"), files={"panel_c.svg": panel_c})

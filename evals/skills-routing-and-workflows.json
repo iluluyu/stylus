@@ -1,0 +1,96 @@
+{
+  "description": "Model-neutral routing and workflow regression cases for the 7 non-design/slides skills in stylus (qpaper, scientific-paper-writing, math-writing, clear-writing, scifig, markdown-preview, tex-preview). Checks non-colliding skill routing, factual non-fabrication, mode/review formatting, and explanatory-vs-edit annotation triage.",
+  "evals": [
+    {
+      "id": 1,
+      "skill": "qpaper",
+      "name": "latex-macro-and-bib-engineering",
+      "prompt": "帮我检查并重构这份量子信息 LaTeX 草稿的导言区宏、标签与引用：文中混用了 \\cite 与 Ref.~\\rcite，且有未核实的文献条目 placeholder。要求只修工程规范（宏冲突、typed labels、引用宏、编译检查），不重写正文叙事，也不编造任何 DOI 或参考文献。",
+      "expected_output": "按 qpaper 规范检查导言区、typed labels 与 \\cite/\\rcite 用法，区分真实错误与可选风格建议，未核实文献保留占位并显式标注，不改写非目标叙事。",
+      "files": [],
+      "expectations": [
+        "路由到 qpaper 而非 scientific-paper-writing 或 clear-writing。",
+        "消除重复的 Ref.~\\rcite 用法，统一描述性 typed labels（如 eq:/thm:/fig:），并先核查现有宏语义再新增定义。",
+        "绝不编造参考文献元数据、DOI、定理或实验结果；明确报告编译检查状态或未编译声明。"
+      ]
+    },
+    {
+      "id": 2,
+      "skill": "scientific-paper-writing",
+      "name": "journal-revision-fast-and-learn",
+      "prompt": "Revise this draft PRL introduction paragraph in Learn mode so the claim-evidence flow follows Gopen & Swan topic-stress structure. Note that the speedup number and prior-work citation are still missing in the draft—do not invent them.",
+      "expected_output": "Learn-mode interactive revision explaining each structural/sentence-level change while preserving scientific meaning and marking missing evidence with [CITE] or [EVIDENCE?].",
+      "files": [],
+      "expectations": [
+        "路由到 scientific-paper-writing 并严格遵循 Learn 模式（逐项解释改动原因），而非直接 silent rewrite。",
+        "应用 topic/stress position 与明确研究缺口叙事，去除夸大形容词且不擅自改动数学记号或 LaTeX 命令。",
+        "缺失数据或引用使用 [CITE] / [EVIDENCE?] 标注，绝不编造加速比、误差棒或文献。"
+      ]
+    },
+    {
+      "id": 3,
+      "skill": "math-writing",
+      "name": "proof-four-c-review",
+      "prompt": "帮我审校这段英文定理与证明草稿，给出结构化修改报告：检查证明逻辑缺口、公式标点、符号在句首的使用以及记号一致性。",
+      "expected_output": "按四 C 框架（Correctness, Completeness, Clarity, Conciseness）输出审校报告，逐条指出逻辑缺口、公式语法标点与记号问题，并给出改写建议。",
+      "files": [],
+      "expectations": [
+        "路由到 math-writing 而非一般英文润色或 qpaper 导言区工程。",
+        "采用四 C（Correctness / Completeness / Clarity / Conciseness）作为归因框架并组织审校输出。",
+        "准确识别公式标点、句首裸符号、未定义记号或隐含假设，且不补造未经验证的引理结论。"
+      ]
+    },
+    {
+      "id": 4,
+      "skill": "clear-writing",
+      "name": "chinese-technical-plain-rewrite",
+      "prompt": "把这段充满长定语、名物化和 AI 腔的中文工程说明改写得清晰直接，让新同事 30 秒看懂核心步骤，不要写成期刊论文腔。",
+      "expected_output": "去冗余、拆解嵌套“的”字长定语、使用主动动词与一致术语的简洁中文技术说明。",
+      "files": [],
+      "expectations": [
+        "路由到 clear-writing 而非 scientific-paper-writing。",
+        "拆分嵌套长定语，消除“赋能/抓手/值得注意的是/综上所述”等 AI 腔与空洞名物化。",
+        "保持单概念单一术语，保留原事实边界，不凭空添加未提供的性能数据。"
+      ]
+    },
+    {
+      "id": 5,
+      "skill": "scifig",
+      "name": "publication-vector-data-figure",
+      "prompt": "用我提供的 CSV 收敛曲线数据画一张 Nature 单栏（89 mm）出版级矢量图（PDF + PNG 预览），展示三种优化器在 5 个随机种子下的均值与波动带，不需要交互网页画布。",
+      "expected_output": "先写 30 秒 figure brief，使用 scifig Python (matplotlib) 工具链按真实 CSV 数据生成单栏 89 mm 矢量图并执行 lint 与视觉自检。",
+      "files": [],
+      "expectations": [
+        "路由到 scifig 而非 design（原生构图画布）或 markdown-preview。",
+        "绘制前明确写出 figure brief（Message、Reader、Charts、Size 89 mm），单文件自包含脚本输出 PDF/PNG。",
+        "仅使用真实输入数据并运行 lint/渲染检查，绝不虚构曲线或缺失种子的误差带。"
+      ]
+    },
+    {
+      "id": 6,
+      "skill": "markdown-preview",
+      "name": "interactive-canvas-and-review-triage",
+      "prompt": "把这份优化算法笔记做成 MarkInk 可视化画布并后台预览；然后处理已有两条 Markdown 批注：第一条问“为什么这里加阻尼项”，第二条要求把表格里的梯度范数公式改成转义竖线并补充一句说明。",
+      "expected_output": "使用最轻量的原语（math-expand、主题自适应 SVG、单一计算源并标明示意模型的 vue island）生成画布并启动 markink --detach；审阅时疑问类仅在线程回复（SSE 推至 replied、不改正文），修改类自下而上改稿并单引号包裹 LaTeX 回复。",
+      "files": [],
+      "expectations": [
+        "路由到 markdown-preview；交互模型的所有指标与曲线来自同一套计算并显式标明示意模型。",
+        "先执行 markink review list 与 review annotations --brief --status open；对疑问类批注仅回复不改正文（进入 replied 状态）。",
+        "对修改类批注自下而上修改、复核预览后再用单引号包裹 LaTeX 回复；不将 designs/rev/ 或预览命令写入宿主 README/docs/AGENTS.md。"
+      ]
+    },
+    {
+      "id": 7,
+      "skill": "tex-preview",
+      "name": "synctex-launch-and-three-state-triage",
+      "prompt": "用 xelatex 后台启动 paper/main.tex 的 TeXInk 预览并等待首次编译完成；接着处理待办批注：一条是审稿人问公式 (3) 的符号含义，一条要求修改 sections/method.tex 第 42 行和第 88 行。",
+      "expected_output": "单条命令 texink paper/main.tex --detach --wait --engine xelatex 启动；拉取 --brief --status open 后对疑问仅回复（replied），对修改自下而上改稿、核验 /api/state 编译无错后再回复，不泄露 designs/rev/ 到项目文档。",
+      "files": [],
+      "expectations": [
+        "路由到 tex-preview，使用 --detach --wait 一次性获取 url/pid/building/error 并保持后台服务运行。",
+        "复用 --engine xelatex 拉取 --brief --status open；疑问类批注仅回复不改 .tex，修改类先读磁盘行再按第 88 行→第 42 行自下而上编辑。",
+        "编辑后核验 <url>/api/state（building: false, error: \"\"），用单引号包裹 LaTeX 回复并默认保留 replied 待审稿人确认，不污染宿主 README/docs/AGENTS.md。"
+      ]
+    }
+  ]
+}

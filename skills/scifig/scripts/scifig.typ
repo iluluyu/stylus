@@ -11,7 +11,7 @@
 //   )
 //
 // Layout is fletcher's elastic grid: `pos` = (column, row); rows/columns size themselves to their
-// content, so alignment is automatic. Every length is in pt unless stated. API: references/diagram-api.md
+// content, so alignment is automatic. Every length is in pt unless stated. API: references/typst-schematics.md
 
 #import "@preview/fletcher:0.5.8" as fletcher
 #import fletcher: cetz
@@ -48,7 +48,7 @@
 }
 
 // ===================================================================== color
-// Okabe–Ito hues, deepened for print; CVD-checked (see references/color.md). == scifig.PALETTES["scifig"]
+// Okabe–Ito hues, deepened for print; CVD-checked (see references/color-and-postedit.md). == scifig.PALETTES["scifig"]
 #let palette = (
   blue: rgb("#1A5FA0"), orange: rgb("#CF5B2A"), green: rgb("#118C6E"), purple: rgb("#C26FA3"),
   amber: rgb("#E1A02E"), sky: rgb("#5BADDF"), grey: rgb("#6E6E6E"),

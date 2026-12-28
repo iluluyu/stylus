@@ -1,27 +1,33 @@
 # Interactive & Visual Authoring Guide
 
-Use this reference when turning dense papers, technical specs, proofs, or study notes into fast-to-understand visual canvases in `markdown-preview`.
+Use this reference when turning dense papers, technical specs, proofs, or study notes into fast-to-understand visual canvases in `markdown-preview`. For a complete runnable file combining these primitives, see [../examples/showcase.md](../examples/showcase.md).
 
 ## Design Principles (Apple-Minimal · KISS · Scientific Honesty)
 
-1. **Content first, chrome invisible**: let diagrams, formulas, and prose sit directly on the clean canvas with generous whitespace in both light and dark modes (prefer CSS tokens like `var(--text-main)`, `var(--text-muted)`, `var(--border-light)`, `var(--bg-subtle)`, and `var(--accent)` over hardcoded light-only hex fills in custom SVGs and Vue widgets). Keep figures, HTML, and Vue aligned with prose by default. Make controls wrap, use responsive SVG viewBoxes, and avoid fixed minimum widths. Only for dense visuals that need extra room, add `wide-block` to the top-level figure’s class list (e.g. `class="figure-block widget-frame wide-block"`). Reserve subtle tinted boxes (`widget-frame`) for truly interactive controls. Use calm neutrals plus one primary accent (`var(--accent)`).
-2. **One model, one source of truth**: interactive controls exist to teach *causality*. Derive every plotted trajectory, displayed metric, step count, and reactive formula from the **exact same calculation**—never hardcode independent heuristic curves that contradict the text. Explicitly label toy models so readers never mistake them for benchmark data.
+1. **Content first, chrome invisible**:
+   - Let diagrams, formulas, and prose sit directly on a clean canvas with generous whitespace in both light and dark modes.
+   - Prefer CSS theme tokens (`var(--text-main)`, `var(--text-muted)`, `var(--bg-widget)`, `var(--border-strong)`, `var(--accent-soft)`, `var(--accent)`) over hardcoded light-only hex fills in custom SVGs and Vue widgets.
+   - Keep figures, HTML, and Vue aligned with the reading column by default, make controls wrap, use responsive SVG `viewBox`es, and avoid fixed minimum widths; add `wide-block` only when a dense visual genuinely needs extra width (e.g. `class="figure-block widget-frame wide-block"`).
+   - Reserve subtle tinted containers (`widget-frame`) for truly interactive controls, pairing calm neutrals with one primary accent (`var(--accent)`).
+2. **One model, one source of truth**: Interactive controls exist to teach *causality*. Derive every plotted trajectory, displayed metric, step count, and reactive formula from the **exact same calculation**—never hardcode independent heuristic curves that contradict the text. Explicitly label toy models so readers never mistake them for benchmark data.
 3. **Choose the lightest tool that makes the concept click**:
    - Static comparison → booktabs three-line table or `> [!SUMMARY]` callout.
-   - Structural / architectural flow → crisp ` ```svg ` diagram (explicit `viewBox` with ≥ 16px internal margin) or ` ```mermaid `.
-   - Local interactive explainer (tabs, steppers, calculators) → isolated ` ```vue ` SFC fence (never alters `{{ }}` in the rest of your prose!).
+   - Structural / architectural flow → crisp ```` ```svg ```` diagram (explicit `viewBox` with ≥ 16px internal margin) or ```` ```mermaid ````.
+   - Local interactive explainer (tabs, steppers, calculators) → isolated ```` ```vue ```` SFC fence (never alters `{{ }}` in surrounding prose).
    - Document-wide linked parameters (prose + SVG + `<katex-math>` updating together) → `<script setup>` in the Markdown document.
-   - Heavy Canvas / WebGL / standalone demo → external `![[widgets/demo.html|Caption]]` (runs in an isolated `sandbox="allow-scripts"` iframe with automatic intrinsic-height resize and offline `srcdoc` export).
+   - Heavy Canvas / WebGL / standalone demo → external `![[demo.html|Caption]]` (runs in an isolated `sandbox="allow-scripts"` iframe with automatic intrinsic-height resize and offline `srcdoc` export).
 4. **Trust & offline boundaries**:
    - External `.html` embeds and `html-live sandbox` run in opaque-origin `sandbox="allow-scripts"` iframes and cannot access localhost `/_source` or `/_annotations`.
    - Vue SFC islands, document-level `<script setup>`, raw inline HTML/SVG, and non-sandbox `html-live` execute directly in the document—use only for trusted notes you author.
-   - Static offline export inlines local JS/CSS/images/fonts/SVG `<image>`/`@import` and emits explicit warnings for missing, remote, or dynamic ES-module imports.
+   - Static offline export (`markink build`) inlines local JS/CSS/images/fonts/SVG `<image>`/`@import` and emits warnings for missing, remote, or dynamic ES-module imports.
+
+> **Vue import rule**: Inside an isolated ```` ```vue ```` SFC fence, explicitly write `import { ref, computed } from 'vue'`. Inside a document-level `<script setup>` block, `ref`, `computed`, and `watch` are auto-imported from the global Vue runtime (no import line needed).
 
 ---
 
 ## Pattern 1: Isolated ```` ```vue ```` Stepper Widget (Recommended Default)
 
-Self-contained state and scoped CSS; does **not** activate Vue template compilation on surrounding Markdown prose.
+Self-contained state and scoped CSS; does **not** activate Vue template compilation on surrounding Markdown prose. Always include explicit `import { ref, computed } from 'vue'` inside ```` ```vue ```` fences.
 
 ````markdown
 ```vue
@@ -55,11 +61,11 @@ const stages = [
 
 ---
 
-## Pattern 1B: Built-in Expandable Formula Derivation (` ```math-expand ` / `<math-expand>`)
+## Pattern 2: Built-in Expandable Formula Derivation (```` ```math-expand ```` / `<math-expand>`)
 
-Use whenever a formula is complex: keep the reading flow clean with the summary equation by default, and let the reader expand step-by-step calculations, symbol definitions (`terms`), and optional deeper justifications (`why`) inline—or click **放大** / double-click to auto-expand the full derivation inside the Lightbox.
+Keep the reading flow clean with the summary equation by default, and let readers expand step-by-step derivations, symbol breakdowns (`terms`), and optional deeper justifications (`why`) inline—or click **放大** / double-click to auto-expand inside the Lightbox.
 
-- **Plain Markdown (zero JS / no `<script setup>` needed)**: use a ```` ```math-expand ```` (or alias ```` ```derivation ````) JSON fence (`note`, `why`, `desc`, and `takeaway` all support inline `$...$` KaTeX math):
+- **Plain Markdown (zero JS)**: use a ```` ```math-expand ```` (or alias ```` ```derivation ````) JSON fence (`note`, `why`, `desc`, and `takeaway` all support inline `$...$` KaTeX math):
 
 ````markdown
 ```math-expand
@@ -84,13 +90,13 @@ Use whenever a formula is complex: keep the reading flow clean with the summary 
 ```
 ````
 
-- **Reactive Vue document (`<script setup>` or ```` ```vue ````)**: drop the globally registered `<math-expand>` component directly and bind `:tex`, `:steps`, `:terms`, and `takeaway` to live `computed(...)` refs so intermediate numerical calculations update with sliders.
+- **Reactive Vue document (`<script setup>` or ```` ```vue ````)**: use the globally registered `<math-expand>` component directly and bind `:tex`, `:steps`, `:terms`, and `takeaway` to live `computed(...)` values so intermediate numerical results track sliders.
 
 ---
 
-## Pattern 2: Document-Wide Reactive Vue / MDX (`<script setup>`)
+## Pattern 3: Document-Wide Reactive Vue / MDX (`<script setup>`)
 
-Use when prose numbers, SVG geometry, and reactive `<katex-math>` equations all reflect one live mathematical model (see `examples/interactive-explainer.md` in the MarkInk repository for a complete 2D quadratic valley example comparing GD vs Natural Gradient from a single simulation).
+Use when prose numbers, SVG geometry, and reactive `<katex-math>` equations all reflect one live mathematical model. Unlike isolated ```` ```vue ```` fences, document-level `<script setup>` auto-imports `ref`, `computed`, and `watch` from the global Vue runtime. (For a full causal optimization comparison widget, see [../examples/showcase.md](../examples/showcase.md).)
 
 ```markdown
 <script setup>
@@ -124,7 +130,7 @@ const tex = computed(() => `y(t) = ${amp.value.toFixed(1)} \\sin(${freq.value} \
 
 ---
 
-## Pattern 3: Crisp Conceptual SVG Diagram (` ```svg `)
+## Pattern 4: Crisp Conceptual SVG Diagram (```` ```svg ````)
 
 ````markdown
 ```svg
@@ -155,18 +161,32 @@ const tex = computed(() => `y(t) = ${amp.value.toFixed(1)} \\sin(${freq.value} \
 
 ---
 
-## Pattern 4: Sandboxed External HTML Demo
+## Pattern 5: Sandboxed External HTML Demo (`![[...]]`)
+
+For self-contained Canvas/WebGL demos or standalone HTML files in the same workspace, embed with wiki syntax (or inline with ```` ```html-live sandbox ````):
 
 ```markdown
-![[widgets/wave-embed.html|相位差实时波动叠加演示]]
+![[demo-wave.html|相位差实时波动叠加演示]]
 ```
 
-- Runs inside `sandbox="allow-scripts"` (opaque origin) with automatic intrinsic-height resize.
+```markdown
+```html-live sandbox
+<div style="font: 14px/1.5 system-ui; padding: 12px;">
+  <label>Phase <input id="p" type="range" min="0" max="360" value="45"> <span id="v">45°</span></label>
+</div>
+<script>
+  const p = document.getElementById('p'), v = document.getElementById('v');
+  p.oninput = () => { v.textContent = p.value + '°'; };
+</script>
+```
+```
+
+- Runs inside `sandbox="allow-scripts"` (opaque origin) with automatic intrinsic-height resize and `markink-theme` light/dark synchronization.
 - Opening **放大** promotes the widget into the Top Layer without reloading the iframe—slider and Canvas state remain intact.
-- Exports offline as `srcdoc` with local CSS/JS/images inlined.
+- Exports offline via `markink build` as `srcdoc` with local CSS/JS/images inlined.
 
 ---
 
-## Pattern 5: Section-Targeted Bi-Directional Links & Callouts
+## Pattern 6: Section-Targeted Bi-Directional Links & Callouts
 
-Write focused notes and cross-link specific sections (`[[research-report#3. 主要指标对比（三线表）|实验结果]]`): hovering or focusing a link reveals that exact target section's summary, and the target page automatically gains a contextual Backlinks entry jumping straight back to the citing section.
+When organizing a multi-file note directory, cross-link specific sections using `[[Note#Heading|Label]]` (for example, linking directly to a section in [../examples/showcase.md](../examples/showcase.md) as `[[showcase#3. 交互式曲率对比|曲率交互对比]]`). Hovering or focusing the link shows a peek card for that exact section, and the target document automatically gains a contextual Backlinks entry jumping straight back to the citing passage.

@@ -307,10 +307,5 @@ def _count_hues(hexes, tol_deg=22.0, min_chroma=14.0) -> int:
 
 
 def report(issues: list[Issue], header="lint") -> str:
-    if not issues:
-        return f"{header}: PASS (no issues)"
-    order = {"ERROR": 0, "WARN": 1, "INFO": 2}
-    lines = [f"{header}: {sum(i.level == 'ERROR' for i in issues)} error(s), "
-             f"{sum(i.level == 'WARN' for i in issues)} warning(s), {sum(i.level == 'INFO' for i in issues)} info"]
-    lines += ["  " + str(i) for i in sorted(issues, key=lambda i: order[i.level])]
-    return "\n".join(lines)
+    from .svgtools import format_lint_report
+    return format_lint_report(issues, header=header)

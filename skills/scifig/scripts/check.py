@@ -25,17 +25,8 @@ import sys
 import xml.etree.ElementTree as ET
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from scifig.svgtools import SVG_NS, svg_size_pt, parse_transform, length_pt  # noqa: E402
-from scifig.color import contrast_ratio, hex_to_rgb, rgb_to_lab, simulate_cvd  # noqa: E402
-
-JOURNAL_WIDTHS = {
-    "nature": ([89, 120, 136, 183], 170, 5, 7), "science": ([55, 120, 175], 220, 5, 8),
-    "cell": ([85, 114, 174], 225, 5, 8), "pnas": ([87, 114, 178], 225, 5, 8),
-    "ieee": ([88.9, 181], 230, 6, 9), "neurips": ([139.7, 67], 200, 6, 9),
-    "icml": ([82.6, 171.5], 220, 6, 9), "cvpr": ([82.6, 174.6], 220, 6, 9),
-}
-ARIAL_LIKE = {"arial", "helvetica", "liberation sans", "arimo", "helvetica neue", "tex gyre heros",
-              "nimbus sans", "sans-serif"}
+from scifig.svgtools import svg_size_pt, lint_svg, format_lint_report  # noqa: E402
+from scifig.color import simulate_cvd  # noqa: E402
 
 
 # ------------------------------------------------------------------ rendering
@@ -193,125 +184,42 @@ def render(svg, png=None, pdf=None, dpi=300):
                        "or `pip install playwright && playwright install chromium`.\n  " + "\n  ".join(errors))
 
 
-# ------------------------------------------------------------------ SVG lint
-def _style(el):
-    out = {}
-    for part in (el.get("style") or "").split(";"):
-        if ":" in part:
-            k, v = part.split(":", 1)
-            out[k.strip()] = v.strip()
-    for k in ("font-size", "font-family", "fill", "stroke", "font-weight"):
-        if el.get(k) is not None and k not in out:
-            out[k] = el.get(k)
-    m = re.search(r"font:\s*([\d.]+)px\s+(.+)", el.get("style") or "")
-    if m:
-        out.setdefault("font-size", m.group(1) + "px")
-        out.setdefault("font-family", m.group(2))
-    return out
-
-
-def _scale_of(M):
-    return math.sqrt(abs(M[0, 0] * M[1, 1] - M[0, 1] * M[1, 0]))
-
-
-def lint_svg(path, journal="nature"):
-    import numpy as np
+# ------------------------------------------------------------------ sibling freshness
+def _check_siblings(path: str, ext: str, written: dict | None = None) -> list[tuple[str, str, str]]:
+    """Verify sibling .svg / .pdf deliverables exist and are not stale relative to each other."""
     issues = []
-    add = lambda lvl, code, msg: issues.append((lvl, code, msg))  # noqa: E731
-    tree = ET.parse(path)
-    root = tree.getroot()
-    wpt, hpt, vb = svg_size_pt(root)
-    unit = wpt / vb[2] if vb and vb[2] else 1.0     # pt per user unit
-    wmm, hmm = wpt * 25.4 / 72, hpt * 25.4 / 72
-    widths, max_h, fmin, fmax = JOURNAL_WIDTHS.get(journal, JOURNAL_WIDTHS["nature"])
-    if not any(abs(wmm - w) <= 1.0 for w in widths):
-        add("WARN", "width", f"{wmm:.1f} mm wide; {journal} widths are {widths} mm")
-    if hmm > max_h + 0.5:
-        add("WARN", "height", f"{hmm:.1f} mm tall (> {max_h} mm)")
-    raw = open(path, encoding="utf-8").read()
-    if "inkscape:" in raw or "sodipodi:" in raw:
-        add("INFO", "inkscape-svg", "file contains Inkscape namespaces; Nature asks for plain SVG "
-                                    "(Inkscape: Save As > Plain SVG)")
-    sizes, fams, colors, n_text, n_path, n_img = [], {}, set(), 0, 0, 0
-
-    def walk(el, M, inh):
-        nonlocal n_text, n_path, n_img
-        tag = el.tag.split("}")[-1]
-        if tag in ("defs", "clipPath", "mask", "symbol", "metadata", "title", "desc", "style"):
-            return
-        M = M @ parse_transform(el.get("transform"))
-        st = _style(el)
-        cur = dict(inh)
-        for k in ("font-size", "font-family", "fill", "font-weight"):
-            if k in st:
-                cur[k] = st[k]
-        if tag in ("path", "rect", "circle", "ellipse", "line", "polyline", "polygon"):
-            n_path += 1
-            for k in ("fill", "stroke"):
-                v = st.get(k)
-                if v and v.startswith("#") and len(v) in (4, 7):
-                    colors.add(v.lower())
-        if tag == "image":
-            n_img += 1
-        if tag in ("text", "tspan"):
-            txt = (el.text or "").strip()
-            if tag == "text":
-                n_text += 1
-            if txt:
-                fs = length_pt(str(cur.get("font-size", "16")).replace("px", "")) or 16
-                fs_user = float(re.match(r"[\d.]+", str(cur.get("font-size", "16"))).group(0))
-                eff = fs_user * _scale_of(M) * unit
-                weight = str(cur.get("font-weight", "normal"))
-                sizes.append((eff, txt, weight))
-                fam = str(cur.get("font-family", "?")).split(",")[0].strip().strip("'\"")
-                fams[fam] = fams.get(fam, 0) + 1
-                fill = str(cur.get("fill", "#000000"))
-                if fill.startswith("#") and fill.lower() not in ("#ffffff", "#fff"):
-                    try:
-                        if contrast_ratio(fill) < 4.5:
-                            add("WARN", "contrast", f"text '{txt[:24]}' fill {fill} contrast "
-                                                    f"{contrast_ratio(fill):.1f} < 4.5")
-                    except Exception:
-                        pass
-        for ch in el:
-            walk(ch, M, cur)
-
-    # the root viewBox maps user units -> pt; transforms inside are in user units
-    walk(root, np.eye(3), {"font-size": "16", "fill": "#000000"})
-    if n_img:
-        add("WARN", "raster", f"{n_img} embedded raster <image>(s); fine for photos, not for plots/diagrams")
-    if n_text == 0 and n_path > 50:
-        if 'data-typst' in raw or "<use xlink:href=\"#g" in raw or "href=\"#g" in raw:
-            add("INFO", "outlined-text", "Typst SVG: glyphs are outlines by design; lint and edit the PDF "
-                                         "(python check.py fig.typ) — its text is real text")
-        else:
-            add("ERROR", "outlined-text", "no <text> elements: text was converted to paths and is not editable")
-    for eff, txt, weight in sizes:
-        is_label = weight in ("bold", "bolder", "600", "700", "800", "900") and len(txt) <= 2
-        if eff < fmin - 0.05:
-            add("ERROR", "font-min", f"'{txt[:24]}' renders at {eff:.1f} pt (< {fmin} pt)")
-        elif eff > fmax + 0.05 and not (is_label and eff <= fmax + 2.1):
-            add("WARN", "font-max", f"'{txt[:24]}' renders at {eff:.1f} pt (> {fmax} pt)")
-    for f, n in fams.items():
-        if f.lower() not in ARIAL_LIKE:
-            lvl = "INFO" if n <= 3 else "WARN"
-            add(lvl, "font", f"{n} text run(s) in '{f}' (journals expect Arial/Helvetica)")
-    # hue families
-    hues = []
-    for c in colors:
-        L, a, b = rgb_to_lab(hex_to_rgb(c))
-        if math.hypot(a, b) > 14:
-            hues.append(math.degrees(math.atan2(b, a)) % 360)
-    fam = []
-    for h in sorted(hues):
-        if not any(min(abs(h - x), 360 - abs(h - x)) < 22 for x in fam):
-            fam.append(h)
-    if len(fam) > 7:
-        add("WARN", "too-many-hues", f"{len(fam)} hue families; aim for <= 6")
-    stats = {"size_mm": (round(wmm, 1), round(hmm, 1)), "texts": n_text, "shapes": n_path,
-             "font_pt": (round(min(s[0] for s in sizes), 2), round(max(s[0] for s in sizes), 2)) if sizes else None,
-             "fonts": fams, "hue_families": len(fam)}
-    return issues, stats
+    base = os.path.splitext(path)[0]
+    svg_p = (written or {}).get("svg") or (base + ".svg")
+    pdf_p = (written or {}).get("pdf") or (base + ".pdf")
+    if "{p}" in svg_p:
+        return issues
+    has_svg = os.path.exists(svg_p)
+    has_pdf = os.path.exists(pdf_p)
+    if ext == ".typ":
+        src_t = os.path.getmtime(path)
+        for label, p in ((".svg", svg_p), (".pdf", pdf_p)):
+            if not os.path.exists(p):
+                issues.append(("INFO", "missing-sibling",
+                               f"no sibling {os.path.basename(p)} found — compile with default formats=('svg','pdf','png')"))
+            elif src_t - os.path.getmtime(p) > 2.0:
+                issues.append(("WARN", "stale-deliverable",
+                               f"{os.path.basename(p)} is older than {os.path.basename(path)}"))
+    elif ext == ".pdf":
+        if not has_svg:
+            issues.append(("INFO", "missing-sibling",
+                           f"no sibling {os.path.basename(svg_p)} found — emit native .svg alongside .pdf "
+                           "for browser, design, and slides"))
+        elif os.path.getmtime(path) - os.path.getmtime(svg_p) > 5.0:
+            issues.append(("WARN", "stale-deliverable",
+                           f"{os.path.basename(svg_p)} is older than {os.path.basename(path)} — regenerate all formats together"))
+    elif ext == ".svg":
+        if not has_pdf:
+            issues.append(("INFO", "missing-sibling",
+                           f"no sibling {os.path.basename(pdf_p)} found — emit .pdf alongside .svg for LaTeX/journal submission"))
+        elif os.path.getmtime(path) - os.path.getmtime(pdf_p) > 5.0:
+            issues.append(("WARN", "stale-deliverable",
+                           f"{os.path.basename(pdf_p)} is older than {os.path.basename(path)} — regenerate all formats together"))
+    return issues
 
 
 # ------------------------------------------------------------------ CVD montage
@@ -363,14 +271,12 @@ def render_pdf_png(pdf, png, dpi=300):
 
 
 def _print_issues(issues):
-    if issues:
-        order = {"ERROR": 0, "WARN": 1, "INFO": 2}
-        n = lambda l: sum(1 for i in issues if i[0] == l)  # noqa: E731
-        print(f"lint: {n('ERROR')} error(s), {n('WARN')} warning(s), {n('INFO')} info")
-        for lvl, code, msg in sorted(issues, key=lambda i: order[i[0]]):
-            print(f"  [{lvl}] {code}: {msg}")
-    else:
-        print("lint: PASS")
+    print(format_lint_report(issues, header="lint"))
+
+
+def _has_blocking(issues, strict: bool) -> bool:
+    levels = ("ERROR", "WARN") if strict else ("ERROR",)
+    return any(i[0] in levels for i in issues)
 
 
 def main(argv=None):
@@ -383,6 +289,7 @@ def main(argv=None):
     ap.add_argument("--journal", default=None, help="profile for the lint (default: nature, or the .typ setup)")
     ap.add_argument("--no-render", action="store_true")
     ap.add_argument("--quiet", action="store_true", help="only print problems and output paths")
+    ap.add_argument("--strict", action="store_true", help="fail with exit 1 on any ERROR or WARN (not just ERROR)")
     a = ap.parse_args(argv)
     ext = os.path.splitext(a.figure)[1].lower()
     base = os.path.splitext(a.figure)[0]
@@ -390,19 +297,24 @@ def main(argv=None):
 
     if ext == ".typ":
         from scifig.typstbuild import compile_typst
-        res = compile_typst(a.figure, ppi=a.dpi, journal=a.journal, quiet=a.quiet)
+        fmts = ("svg", "pdf") if a.no_render else ("svg", "pdf", "png")
+        res = compile_typst(a.figure, formats=fmts, ppi=a.dpi, journal=a.journal, quiet=a.quiet)
+        issues = list(res["issues"]) + _check_siblings(a.figure, ext, res["paths"])
         png = res["paths"].get("png")
         if a.quiet:
-            _print_issues(res["issues"])
+            _print_issues(issues)
             print("files: " + ", ".join(res["paths"].values()))
+        elif len(issues) > len(res["issues"]):
+            _print_issues(issues[len(res["issues"]):])
         if a.cvd and png and "{p}" not in png:
             cvd_montage(png, base + ".cvd.png")
             print(f"cvd: {base}.cvd.png")
-        return 1 if any(i[0] == "ERROR" for i in res["issues"]) else 0
+        return 1 if _has_blocking(issues, a.strict) else 0
 
     if ext == ".pdf":
         from scifig.pdflint import lint_pdf
         issues, stats = lint_pdf(a.figure, a.journal or "nature")
+        issues += _check_siblings(a.figure, ext)
         backend = None
         if a.no_render:
             png = None
@@ -423,9 +335,10 @@ def main(argv=None):
             print(f"preview: {png}" + (f"  (rendered with {backend})" if backend and not a.quiet else ""))
         if a.cvd and png:
             print(f"cvd: {base}.cvd.png")
-        return 1 if any(i[0] == "ERROR" for i in issues) else 0
+        return 1 if _has_blocking(issues, a.strict) else 0
 
     issues, stats = lint_svg(a.figure, a.journal or "nature")
+    issues += _check_siblings(a.figure, ext)
     backend = None
     if a.no_render:
         png = None
@@ -448,7 +361,7 @@ def main(argv=None):
         print(f"pdf: {base}.pdf")
     if a.cvd and png:
         print(f"cvd: {base}.cvd.png")
-    return 1 if any(i[0] == "ERROR" for i in issues) else 0
+    return 1 if _has_blocking(issues, a.strict) else 0
 
 
 if __name__ == "__main__":

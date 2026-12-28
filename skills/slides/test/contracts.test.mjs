@@ -23,8 +23,14 @@ async function walk(dir) {
 
 test("single concise model-neutral entry, explicit notes opt-in, local references", async () => {
   const entry = await read("SKILL.md");
-  assert.match(entry, /^---\nname: slides\ndescription: ([^\n]+)\n---\n/);
-  assert.ok(entry.match(/description: ([^\n]+)/)[1].length < 1024);
+  const fmMatch = entry.match(/^---\n([\s\S]*?)\n---\n/);
+  assert.ok(fmMatch, "SKILL.md must start with YAML frontmatter");
+  const fm = fmMatch[1];
+  assert.match(fm, /^name: slides$/m);
+  const descMatch = fm.match(/^description: ([^\n]+)$/m);
+  assert.ok(descMatch && descMatch[1].length < 1024, "single-line description < 1024 chars");
+  assert.match(fm, /^license: .+$/m);
+  assert.match(fm, /^metadata:\n(?:  [a-z0-9_-]+: .+\n?)+/m);
   const lines = entry.trimEnd().split("\n").length;
   assert.ok(lines >= 100 && lines <= 160, `entry has ${lines} lines`);
   assert.doesNotMatch(entry, /gpt-|claude-|built-in-skills|system-prompt|must (?:first )?read/i);

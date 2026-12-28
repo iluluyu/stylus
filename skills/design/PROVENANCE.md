@@ -73,12 +73,11 @@ the runtime**. The native editor still contains those capabilities.
 `references/scientific.md` and `references/export-validation.md` document the
 small scientific delta and measured limitations rather than changing grammar.
 
-The old agents/DS tools, starter components, project-types.json, exporter and
-unrelated tests were removed. Historical prompt snapshots were removed from
-the runtime directory to avoid contradictory instructions and redundancy;
-git retains the original tracked history. The old
-`built-in-skills/academic-figures.md` is only a rule-free compatibility pointer
-for the unchanged scifig skill. Slides' independent tools are not dependencies.
+The old agents/DS tools, starter components, project-types.json, exporter,
+built-in-skills/ shim, and unrelated tests were removed. Historical prompt
+snapshots were removed from the runtime directory to avoid contradictory
+instructions and redundancy; git retains the original tracked history.
+Slides' independent tools are not dependencies.
 
 ## Terms (mixed; not a package-wide MIT grant)
 

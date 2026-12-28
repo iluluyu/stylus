@@ -1,6 +1,6 @@
 """Palettes, method->color assignment and colormaps.
 
-Design rules encoded here (see references/color.md for the why):
+Design rules encoded here (see references/color-and-postedit.md for the why):
 * One method keeps one color across every panel of the paper -> use `method_colors` once, reuse the dict.
 * "Ours" gets the single strongest accent; baselines get calmer colors.
 * Never rely on hue alone: the default palette is checked under deutan/protan/tritan simulation.

@@ -1,83 +1,58 @@
 # Native export and verification
 
-The editor uses the upstream exporter. There is no artifact.mjs
-export subcommand. Use **Export → PDF / PNG / HTML** for the current single
-artboard example. Native source remains `project/canvas.json` + `.dc.html`;
-standalone HTML is a viewing deliverable, not a source interchange format.
+Exports run from the browser editor's **Export → PDF / PNG / HTML** menu (there
+is no `artifact.mjs export` subcommand). Native source stays in
+`project/canvas.json` + `.dc.html`; standalone HTML is a viewing deliverable,
+not an editable interchange format.
 
-## Independent development checks
+## Measured Export Support & Boundaries
 
-From `skills/design/`:
+Measured on `examples/research-canvas` (`688 × 360` CSS px fixed frame; 24 px
+heading, 16 px labels, 14 px note) after a live WYSIWYG edit and reload:
 
-```sh
-npm ci
-npx playwright install chromium
-npm test
-npm run test:smoke
-npm run test:install
-```
-
-Ordinary check/upload/open needs Node 20+ only. Playwright and pdf-lib are
-this package's own development dependencies, not imports from slides.
-Validation used Node 26.12.1 and system Chromium 156.0.8078.79 on Linux:
-`PLAYWRIGHT_CHROMIUM_EXECUTABLE=/usr/sbin/chromium npm run test:smoke`.
-The bundled Playwright browser download timed out here; its default executable
-was unavailable. Install that browser first, or select a compatible installed
-Chromium with the override. Each smoke records the actual versions and path.
-
-The smoke opens a scratch native canvas, types a label in the WYSIWYG editor,
-waits for disk persistence, reloads, runs the upstream check, downloads three
-formats via the native menu, parses their real bytes and opens standalone via
-file://. Evidence is under ignored `artifacts/`. The isolated-install smoke
-copies only this skill into a temporary directory (no slides sibling and no
-node_modules), runs check before install, then npm ci, tests and browser smoke.
-Neither smoke changes the shipped source example. It stops its own server.
-
-## Measured v2.12.1 support, not hypothetical guarantees
-
-Sample: 688×360 CSS px fixed frame; 24px heading, 16px labels, 14px note.
-Actual native exports after a real WYSIWYG edit:
-
-| Output | Observed result |
+| Output | Observed result & boundary |
 |---|---|
-| PDF | One page, **516×270pt = 182.0333×95.25mm** |
-| PDF appearance | **One full-frame raster image**, with invisible selectable/tagged text (`3 Tr`, Glyphless font), **not vector artwork**; observed 1376×720 and 2064×1080px in different runs |
-| PDF text layer | 18/12/10.5pt in decoded stream, matching the 24/16/14px planning sizes; it is an invisible layer, not native editable/vector appearance |
-| PNG | Observed **1376×720px** (2×, **192 effective DPI** at the measured PDF size); actual values are recorded each run, not guaranteed |
-| HTML | Standalone opens offline via file://; one document plus locally generated blob script URLs, **no external/server requests** |
-| Editor | Separate HTML nodes/labels and SVG connectors load; text edit saves to the same `.dc.html` and survives reload |
-
-Raster resolution varies: at this page size, 2× is 192 effective DPI and
-3× is 288. PDF and PNG need not match; the cause of the observed variation
-was not established. Tests check geometry and record actual pixels/DPI, not
-a fixed raster scale. Measurements use pdf-lib, the PNG IHDR, and decoded
-PDF resources/content. Local `pdfinfo`, `pdftotext` and `pdffonts` additionally
-confirmed the page box, searchable scientific symbols and Glyphless text.
-Editor/PNG/standalone screenshots were visually inspected: labels fit, k₁/ΔG
-render and both arrowheads end beside their target nodes. A PDF proof can be
-rendered with `pdftoppm -png -scale-to 1376 artifacts/research-canvas.pdf
-artifacts/pdf-proof` and inspected; this is verification, not a second exporter.
+| **PDF page box** | One page, **516 × 270 pt = 182.03 × 95.25 mm** (matches `96 px/in` planning math) |
+| **PDF appearance** | **One full-frame raster image** (`1376 × 720` or `2064 × 1080` px across runs) + invisible selectable/tagged text (`3 Tr`, Glyphless font) — **not pure vector artwork** |
+| **PDF text layer** | 18 / 12 / 10.5 pt decoded invisible text matching 24 / 16 / 14 px planning sizes; searchable, not editable vector curves |
+| **PNG** | Observed **1376 × 720 px** (2×, **192 effective DPI** at measured PDF size); exact scale varies across runs and is not guaranteed |
+| **Standalone HTML** | Opens offline via `file://` with locally generated `blob:` runtime and **zero external/server requests** |
+| **Editor round-trip** | Separate HTML nodes/labels and SVG arrows load cleanly; WYSIWYG text edits persist to `.dc.html` and survive reload |
 
 ## What is not promised
 
-- No native exact-mm controls were demonstrated. The 96px/in planning rule
-  agrees with this actual fixed-page export; verify every requested final size.
-- This native PDF does **not** satisfy a vector-only journal requirement.
-  Searchable/selectable text must not be described as editable vector graphics.
-- Fixed raster DPI, 300-DPI output, and matching PDF/PNG resolution are not
-  guaranteed. For a smaller placement calculate effective DPI again, and check type too:
-  at 50% placement labels become 6pt and the note 5.25pt, often unacceptable.
-- No new high-DPI/vector exporter or silent rescaling has been added. If native
-  output misses publication requirements, disclose it and ask before any
-  external postprocessing or alternate workflow.
-- Multi-board PDF order/flow pagination, uploaded/custom/Google fonts, imported
-  child components, external images, external-app import and edit-back from
-  standalone were not qualified by this minimal sample. Test those when used.
-- Arrows are manual separate elements, not auto-routed graph edges; moving a
-  node requires reconnecting arrows. One inline SVG plot is one selectable
-  block, not individually editable data or a plotting pipeline.
+- **Not pure vector PDF:** Native PDF does **not** satisfy a journal's
+  vector-only figure requirement; use `scifig` when true vector PDFs are needed.
+- **No fixed DPI or exact-mm guarantee:** Observed raster scale varies (e.g., 2×
+  = 192 DPI, 3× = 288 DPI at the sample page size) and PDF/PNG need not match.
+  When placing a 2× canvas at 50% width, effective DPI doubles while type size
+  halves — verify both from the exported bytes (e.g., `pdfinfo`, `pdftoppm`).
+- **No silent post-processing:** Do not rescale, rasterize, or swap exporters
+  without telling the user. Report unmet publication requirements upfront.
+- **Unqualified features:** Multi-board PDF flow pagination, custom/Google
+  fonts, imported child components, external images, third-party app imports,
+  and edit-back from standalone HTML were not qualified by the minimal smoke
+  sample — test them explicitly when used.
+- **Manual arrows & opaque SVG plots:** Moving a node never auto-routes
+  connectors; an inline SVG plot is one selectable block, not editable data.
+- A zero-problem `artifact.mjs check` never proves visual or runtime accuracy.
+  Always inspect the live editor and exported files.
 
-A zero-problem `check` never proves runtime/visual correctness. Inspect the
-actual editor and exported files for clipping, glyphs, arrow semantics and
-scale. Retain the native project for further edits and report unsupported
-requirements rather than claiming them away.
+## Development & CI verification
+
+Ordinary `open`/`check`/`upload`/`archive` needs **Node 20+ only**. From
+`skills/design/`, optional automated checks (Playwright + `pdf-lib` devDeps):
+
+```sh
+npm ci && npx playwright install chromium
+npm test               # structure, manifest hashes, negative-format checks
+npm run test:smoke     # live WYSIWYG edit + PDF/PNG/HTML export verification
+npm run test:pen       # Chromium pen/mouse/touch ink & eraser checks
+npm run test:install   # isolated copy smoke (no sibling skills)
+```
+
+*Baseline note:* Validated on Linux with Node 26.12.1 and Chromium
+156.0.8078.79 (`PLAYWRIGHT_CHROMIUM_EXECUTABLE=/usr/sbin/chromium npm run
+test:smoke`); optional PDF visual proof via `pdftoppm -png -scale-to 1376
+artifacts/research-canvas.pdf artifacts/pdf-proof`. Evidence writes to ignored
+`artifacts/` without modifying shipped examples.

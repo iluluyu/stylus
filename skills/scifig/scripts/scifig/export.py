@@ -14,7 +14,9 @@ import re
 import numpy as np
 from matplotlib.collections import PolyCollection, PathCollection, QuadMesh, LineCollection
 
-from .lint import lint_figure, report
+from .lint import Issue, lint_figure, report
+from .pdflint import lint_pdf
+from .style import journal
 from .svgtools import tidy_svg
 
 
@@ -133,10 +135,11 @@ def unclip(fig):
 
 def save(fig, path: str, formats=("svg", "pdf", "png"), png_dpi: int = 300, lint: bool = True,
          tidy: bool = True, name_ids: bool = True, drop_clips: bool = True, inkscape_layers: bool = False,
-         quiet: bool = False):
+         quiet: bool = False, strict: bool = False):
     """Save a figure as editable vector files plus a PNG preview, and print a lint report.
 
     path: 'figures/fig2' or 'figures/fig2.svg' (extension ignored; `formats` decides).
+    strict: raise RuntimeError on any ERROR or WARN (also enabled by SCIFIG_STRICT=1).
     Returns dict with written paths and the list of lint issues.
     """
     base, ext = os.path.splitext(path)
@@ -163,11 +166,24 @@ def save(fig, path: str, formats=("svg", "pdf", "png"), png_dpi: int = 300, lint
         else:
             fig.savefig(out, format=fmt)
         written[fmt] = out
+    if lint and "pdf" in written:
+        pi, _ = lint_pdf(written["pdf"], journal=journal())
+        alias = {"text-overlap": "overlap", "too-many-hues": "too-many-colors"}
+        seen = {i.code for i in issues}
+        for lvl, code, msg in pi:
+            if code == "pdf-lint":
+                continue
+            if code not in seen and alias.get(code) not in seen:
+                issues.append(Issue(lvl, code, msg))
+                seen.add(code)
     w, h = fig.get_size_inches() * 25.4
     if not quiet:
         print(f"saved {', '.join(written.values())}  ({w:.1f} x {h:.1f} mm)")
         if lint:
             print(report(issues, header="lint"))
         if "png" in written:
-            print(f"next: view {written['png']} and check it against references/critique-checklist.md")
+            print(f"next: view {written['png']} and check it against SKILL.md §4 (Visual self-critique)")
+    enforce_strict = strict or os.environ.get("SCIFIG_STRICT") == "1"
+    if enforce_strict and any(i.level in ("ERROR", "WARN") for i in issues):
+        raise RuntimeError(f"scifig strict lint failed for {base} — resolve all ERROR/WARN items above")
     return {"paths": written, "issues": issues, "size_mm": (round(w, 1), round(h, 1))}

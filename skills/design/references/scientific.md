@@ -1,43 +1,61 @@
 # Scientific adaptation (content, not a new format)
 
-Use the upstream Design Component grammar in `artifact-type/reference/`.
-These few content decisions specialize it for scientific schematics:
+Use the Design Component grammar in `artifact-type/reference/`. These content
+rules specialize it for scientific figures without altering the canvas format.
 
-- Method overview: input → processing → output; distinguish measured input
-  from planned procedures and illustrative output.
-- Mechanism: distinguish demonstrated causal effects from hypotheses.
-  Define arrow, blunt inhibition bar and dashed-association meanings in a key.
-- Graphical abstract: one evidence-backed message and a short reading path;
-  avoid converting a paper into a tiny slide deck.
-- Flowchart: name decisions and branches, route feedback through clear space,
-  size nodes for their labels before drawing connections.
-- No fabricated data or photorealistic "results". Source images and quantitative
-  plots from supplied material; record provenance and transformations alongside
-  the project. Do not use decorative curves as measured data. This skill is
-  not a plotting/statistical analysis pipeline.
-- Default white, near-black text, blue/orange or equivalent distinguishable
-  accents. Do not encode meaning by hue alone. No marketing mockup chrome.
-- Symbols (e.g. α, ΔG, k₁, xᵢ), italic variables and units require visual review
-  after export; a browser font fallback may change shape or spacing.
-- Journal final-size requirements override generic print.md document margins
-  and 12pt body defaults. Agree the smallest final type/stroke with the user.
-  Keep normal diagram geometry editable; one SVG is only one selectable object.
+## Figure types
 
-## Physical size is a verification task
+- **Method overview:** input → processing → output; separate measured inputs,
+  algorithmic steps, and illustrative outputs. Use a second board to explore a
+  genuinely different layout structure (see `examples/method-overview/`).
+- **Mechanism:** separate demonstrated causal effects from hypotheses; define
+  solid arrows, blunt inhibition bars, and dashed association edges in a key.
+- **Graphical abstract:** one evidence-backed claim and a short reading path;
+  avoid compressing a whole paper into tiny boxes.
+- **Flowchart:** name decisions and branch labels, route feedback through open
+  corridors, and size cards for wrapped labels before placing connectors.
 
-The native index and editor use CSS px, not exact-mm page controls. Upstream
-print guidance plans fixed pages at 96 px/in (px = mm × 96 / 25.4;
-px = pt × 96 / 72). This is not a guarantee of an exported page box.
+## SVG-first & structural editability
 
-Choose a frame within 40–8000px per side. If authoring at a larger size for
-comfortable editing, explicitly record the intended placement scale. Example:
-688px nominally gives 182.03mm and 516pt at 96px/in; at 50% placement,
-16px labels nominally become 6pt. Measure the real PDF/PNG first, then calculate
-final text scale; confirm with the journal's minimum and a final-size proof.
-Do not silently rescale, crop, rasterize or postprocess exports to claim that
-the editor natively meets exact mm. If the native output cannot satisfy the
-requested requirement, disclose it and ask before using an external tool.
+- **Always prefer SVG for vector graphics:** use native SVG for every plot,
+  icon, schematic, and diagram so it renders razor-sharp in the browser; reserve
+  PNG/JPEG strictly for real photographs or micrographs.
+- **Keep illustrations structurally decomposed:** build diagrams from separate
+  selectable HTML cards (literal `<span>` text, `box-sizing: border-box`),
+  separate per-edge `<svg>` arrows, and modular inline `<svg viewBox="...">`
+  icons/glyphs/sub-plots with unique `<defs>` and marker IDs — never flatten a
+  diagram into a single uploaded image or one giant unsplit `<svg>`, so the user
+  can click, drag, restyle, and redesign any sub-element inside `design`.
+- **Interoperating with `scifig` / Typst:** `scifig` (both matplotlib and Typst)
+  outputs native `.svg` directly (with embedded sub-panels unpacked into live
+  `<g>` groups). Inline structured `<svg>` panels directly in `.dc.html` when
+  sub-elements should stay selectable in the DOM, or `upload` the `.svg` as an
+  atomic `/_blob/<id>` asset when embedding a finished quantitative plot intact.
 
-Separate arrows are manually anchored, **not graph edges with auto-routing**.
-Moving a node in the editor does not update arrow endpoints. Recheck them after
-both human and agent edits; selecting an element is not scientific validation.
+## Visual restraint & symbols
+
+- Prefer white backgrounds, near-black text, and 1–2 distinguishable accents
+  (e.g., calm blue `#1A5FA0` for standard stages, warm orange `#CF5B2A` for the
+  proposed module). Never encode meaning by hue alone or add mockup chrome.
+- Never fabricate data or photorealistic "results". Import supplied plots/images
+  via `upload` (preferring `.svg` for plots/vectors, PNG/JPEG only for photos or
+  micrographs) and record provenance beside the project. This skill is not a
+  quantitative plotting pipeline (use `scifig` for data plots and pure-vector PDFs).
+- Visually inspect Greek letters, italic variables, subscripts, superscripts,
+  and units (e.g., `α`, `ΔG`, `k₁`, `f_θ(x)`) after export; browser font
+  fallbacks can alter glyph metrics and spacing.
+- Journal size and type-floor rules override `artifact-type/reference/print.md`
+  letter/A4 margins and 12 pt body defaults.
+
+## Physical size & connector verification
+
+- Canvas frames use CSS px (`40–8000` per side), not native mm. Plan with
+  `px = mm × 96 / 25.4` and `px = pt × 96 / 72`.
+- **2× authoring scale:** authoring a `89 × 55 mm` single-column figure at
+  `672 × 416 px` (`16–18 px` labels → `6–6.75 pt` at 50% placement) keeps editor
+  handles comfortable. Always record the intended placement scale and measure
+  exported PDF page boxes, PNG pixel dimensions, and effective DPI directly.
+- Never silently rescale, crop, or post-process exports to claim native exact-mm
+  or pure-vector compliance; disclose unmet requirements before switching tools.
+- Arrows are manually anchored straight SVG segments — **not auto-routed graph
+  edges**. Re-verify every touching connector after any node move or resize.

@@ -1,0 +1,29 @@
+% Optional standalone SM. Compile main.tex first, in the same directory.
+\documentclass[aps,pra,twocolumn,nofootinbib,superscriptaddress,10pt]{revtex4-2}
+\usepackage{xr}
+\input{qpaper-preamble}
+% Change the basename/path if main.tex or its aux output moves.
+\externaldocument[main-]{main}
+
+\begin{document}
+\onecolumngrid
+\qpaperSupplementNumbering
+\title{Manuscript title: Supplemental Material}
+\author{Author name}
+\affiliation{Institution, city, country}
+\date{\today}
+\maketitle
+\tableofcontents
+
+\section{Additional derivation}\label{sup:derivation}
+Replace this example with the manuscript's additional analysis.
+The projector in main-text \eref{main-eq:example} obeys
+\begin{equation}\label{eq:supp-projector}
+  P^2=P.
+\end{equation}
+Here \eref{eq:supp-projector} is numbered locally in the supplement.
+See main-text \thref{main-thm:projector} for the assumptions.
+
+% If using a separate SM bibliography, add verified entries first and
+% uncomment \bibliography{ref}. Otherwise arrange the shared main list.
+\end{document}

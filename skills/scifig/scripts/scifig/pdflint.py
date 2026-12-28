@@ -98,13 +98,26 @@ def _count_hues(hexes, tol_deg=22.0, min_chroma=14.0) -> int:
     return len(fam)
 
 
+def _resolve_journal(journal):
+    from .style import Journal
+    if isinstance(journal, Journal):
+        return journal
+    key = str(journal).lower()
+    if key in JOURNALS:
+        return JOURNALS[key]
+    for j in JOURNALS.values():
+        if j.name.lower() == key:
+            return j
+    return JOURNALS["nature"]
+
+
 def lint_pdf(path: str, journal: str = "nature", page: int = 0):
     """Returns (issues, stats). issues: list of (level, code, message)."""
     try:
         import pdfplumber
     except ImportError:  # pragma: no cover
         return [("INFO", "pdf-lint", "install pdfplumber (`pip install pdfplumber`) to lint PDF output")], {}
-    j = JOURNALS[journal]
+    j = _resolve_journal(journal)
     issues = []
     add = lambda lvl, code, msg: issues.append((lvl, code, msg))  # noqa: E731
     with pdfplumber.open(path) as pdf:

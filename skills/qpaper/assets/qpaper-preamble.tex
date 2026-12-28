@@ -1,0 +1,82 @@
+% Shared minimal preamble. Copy beside main.tex and supplement.tex.
+% Minimal starting point; add packages and macros only as needed.
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{mathtools} % provides \coloneqq and \DeclarePairedDelimiter
+\usepackage{graphicx}
+
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}{Lemma}
+\newtheorem{proposition}{Proposition}
+\newtheorem{corollary}{Corollary}
+
+% Font families: add only the symbols needed by the manuscript.
+\newcommand{\bbC}{\mathbb{C}}
+\newcommand{\bbF}{\mathbb{F}}
+\newcommand{\bbE}{\mathbb{E}}
+\newcommand{\bfx}{\mathbf{x}}
+\newcommand{\caH}{\mathcal{H}}
+\newcommand{\caM}{\mathcal{M}}
+\newcommand{\rmi}{\mathrm{i}}
+\newcommand{\rmd}{\mathrm{d}}
+\newcommand{\rme}{\mathrm{e}}
+\DeclareMathOperator{\tr}{tr}
+\DeclareMathOperator{\spa}{span}
+\DeclareMathOperator{\supp}{supp}
+\DeclareMathOperator{\diag}{diag}
+\DeclareMathOperator{\rank}{rank}
+% Topic-specific named objects (Cl, Stab, GHZ, etc.) are not preloaded.
+
+% mathtools interface: \braket takes TWO arguments; do not load physics.
+\DeclarePairedDelimiter{\ket}{\lvert}{\rangle}
+\DeclarePairedDelimiter{\bra}{\langle}{\rvert}
+\DeclarePairedDelimiterX{\braket}[2]{\langle}{\rangle}{#1\,\delimsize\vert\,#2}
+\newcommand{\proj}[1]{\ket{#1}\bra{#1}}
+
+\newcommand{\eref}[1]{Eq.~\eqref{#1}}
+\newcommand{\Eref}[1]{Equation~\eqref{#1}}
+\newcommand{\eqsref}[2]{Eqs.~\eqref{#1} and~\eqref{#2}}
+\newcommand{\thref}[1]{Theorem~\ref{#1}}
+\newcommand{\Thref}[1]{Theorem~\ref{#1}}
+\newcommand{\lref}[1]{Lemma~\ref{#1}}
+\newcommand{\Lref}[1]{Lemma~\ref{#1}}
+\newcommand{\pref}[1]{Proposition~\ref{#1}}
+\newcommand{\Pref}[1]{Proposition~\ref{#1}}
+\newcommand{\coref}[1]{Corollary~\ref{#1}}
+\newcommand{\fref}[1]{Fig.~\ref{#1}}
+\newcommand{\Fref}[1]{Figure~\ref{#1}}
+\newcommand{\tref}[1]{Table~\ref{#1}}
+\newcommand{\Tref}[1]{Table~\ref{#1}}
+\newcommand{\sref}[1]{Sec.~\ref{#1}}
+\newcommand{\Sref}[1]{Section~\ref{#1}}
+\newcommand{\rcite}[1]{Ref.~\cite{#1}}
+\newcommand{\rscite}[1]{Refs.~\cite{#1}}
+\usepackage[colorlinks=true,allcolors=blue]{hyperref}
+
+% Optional SM numbering. Internal anchors differ from main-text anchors.
+% Pages stay consecutive for embedded SM to avoid duplicate page anchors.
+\newcommand{\qpaperSupplementNumbering}{%
+  \setcounter{equation}{0}%
+  \setcounter{figure}{0}%
+  \setcounter{table}{0}%
+  \setcounter{theorem}{0}%
+  \setcounter{lemma}{0}%
+  \setcounter{proposition}{0}%
+  \setcounter{corollary}{0}%
+  \setcounter{section}{0}%
+  \renewcommand{\theequation}{S\arabic{equation}}%
+  \renewcommand{\thefigure}{S\arabic{figure}}%
+  \renewcommand{\thetable}{S\arabic{table}}%
+  \renewcommand{\thetheorem}{S\arabic{theorem}}%
+  \renewcommand{\thelemma}{S\arabic{lemma}}%
+  \renewcommand{\theproposition}{S\arabic{proposition}}%
+  \renewcommand{\thecorollary}{S\arabic{corollary}}%
+  \renewcommand{\thesection}{S\arabic{section}}%
+  \def\theHequation{supp.\arabic{equation}}%
+  \def\theHfigure{supp.\arabic{figure}}%
+  \def\theHtable{supp.\arabic{table}}%
+  \def\theHtheorem{supp.\arabic{theorem}}%
+  \def\theHlemma{supp.\arabic{lemma}}%
+  \def\theHproposition{supp.\arabic{proposition}}%
+  \def\theHcorollary{supp.\arabic{corollary}}%
+  \def\theHsection{supp.\arabic{section}}%
+}

@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Latent correction pipeline — Main</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet><style>body{margin:0}</style></helmet>
+<div style="position: relative; width: 672px; height: 416px; background: #ffffff; color: #17212b; font-family: Arial, sans-serif">
+<div style="position: absolute; left: 20px; top: 68px; width: 632px; height: 118px; box-sizing: border-box; background: #f6f8fa; border: 1px solid #d5dfe9; border-radius: 8px"></div>
+<svg width="47" height="8" viewBox="0 0 47 8" preserveAspectRatio="none" aria-hidden="true" style="position: absolute; left: 144px; top: 132px; width: 47px; height: 8px; overflow: visible; fill: none; stroke: #1A5FA0; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round"><defs><marker id="dc-arrow-head-filled-1" orient="auto" markerWidth="5" markerHeight="5" refX="2" refY="2" overflow="visible"><path d="M0 0 L4 2 L0 4 Z" fill="#1A5FA0" stroke="none" style="stroke: none; fill: #1A5FA0; fill: context-stroke"></path></marker></defs><path d="M 0 4 L 43 4" marker-end="url(#dc-arrow-head-filled-1)"></path></svg>
+<svg width="47" height="8" viewBox="0 0 47 8" preserveAspectRatio="none" aria-hidden="true" style="position: absolute; left: 308px; top: 132px; width: 47px; height: 8px; overflow: visible; fill: none; stroke: #1A5FA0; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round"><defs><marker id="dc-arrow-head-filled-2" orient="auto" markerWidth="5" markerHeight="5" refX="2" refY="2" overflow="visible"><path d="M0 0 L4 2 L0 4 Z" fill="#1A5FA0" stroke="none" style="stroke: none; fill: #1A5FA0; fill: context-stroke"></path></marker></defs><path d="M 0 4 L 43 4" marker-end="url(#dc-arrow-head-filled-2)"></path></svg>
+<svg width="47" height="8" viewBox="0 0 47 8" preserveAspectRatio="none" aria-hidden="true" style="position: absolute; left: 476px; top: 132px; width: 47px; height: 8px; overflow: visible; fill: none; stroke: #1A5FA0; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round"><defs><marker id="dc-arrow-head-filled-3" orient="auto" markerWidth="5" markerHeight="5" refX="2" refY="2" overflow="visible"><path d="M0 0 L4 2 L0 4 Z" fill="#1A5FA0" stroke="none" style="stroke: none; fill: #1A5FA0; fill: context-stroke"></path></marker></defs><path d="M 0 4 L 43 4" marker-end="url(#dc-arrow-head-filled-3)"></path></svg>
+<svg width="8" height="75" viewBox="0 0 8 75" preserveAspectRatio="none" aria-hidden="true" style="position: absolute; left: 412px; top: 169px; width: 8px; height: 75px; overflow: visible; fill: none; stroke: #CF5B2A; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round"><defs><marker id="dc-arrow-head-filled-4" orient="auto" markerWidth="5" markerHeight="5" refX="2" refY="2" overflow="visible"><path d="M0 0 L4 2 L0 4 Z" fill="#CF5B2A" stroke="none" style="stroke: none; fill: #CF5B2A; fill: context-stroke"></path></marker></defs><path d="M 4 75 L 4 4" marker-end="url(#dc-arrow-head-filled-4)"></path></svg>
+<div style="position: absolute; left: 32px; top: 104px; width: 112px; height: 64px; box-sizing: border-box; padding: 8px; display: flex; align-items: center; justify-content: center; text-align: center; background: #ffffff; border: 1.5px solid #4a6075; border-radius: 6px; font-size: 16px; line-height: 20px"><span><b>Input</b><br><i>x</i> ∈ ℝ<sup><i>d</i></sup></span></div>
+<div style="position: absolute; left: 192px; top: 104px; width: 116px; height: 64px; box-sizing: border-box; padding: 8px; display: flex; align-items: center; justify-content: center; text-align: center; background: #eef4fa; border: 1.5px solid #1A5FA0; border-radius: 6px; font-size: 16px; line-height: 20px"><span><b>Encoder</b><br><i>f</i><sub>θ</sub>(<i>x</i>)</span></div>
+<div style="position: absolute; left: 356px; top: 104px; width: 120px; height: 64px; box-sizing: border-box; padding: 8px; display: flex; align-items: center; justify-content: center; text-align: center; background: #eef4fa; border: 1.5px solid #1A5FA0; border-radius: 6px; font-size: 16px; line-height: 20px"><span><b>Latent <i>h</i></b><br><i>h</i> ← <i>h</i> + <i>δ</i></span></div>
+<div style="position: absolute; left: 524px; top: 104px; width: 116px; height: 64px; box-sizing: border-box; padding: 8px; display: flex; align-items: center; justify-content: center; text-align: center; background: #ffffff; border: 1.5px solid #4a6075; border-radius: 6px; font-size: 16px; line-height: 20px"><span><b>Prediction</b><br><i>ŷ</i> = <i>g</i>(<i>h</i>)</span></div>
+<div style="position: absolute; left: 328px; top: 244px; width: 176px; height: 68px; box-sizing: border-box; padding: 8px; display: flex; align-items: center; justify-content: center; text-align: center; background: #fdf2ec; border: 2px solid #CF5B2A; border-radius: 6px; font-size: 16px; line-height: 20px"><span><b>Correction <i>δ</i></b><br>learned residual step</span></div>
+<div style="position: absolute; left: 32px; top: 22px; font-size: 20px; font-weight: 600">Latent-space correction pipeline</div>
+<div style="position: absolute; left: 32px; top: 76px; font-size: 13px; line-height: 16px; color: #526375; font-weight: 600">Forward inference path</div>
+<div style="position: absolute; left: 428px; top: 200px; width: 80px; font-size: 13px; line-height: 16px; color: #CF5B2A; font-weight: 600">update +δ</div>
+<div style="position: absolute; left: 32px; top: 254px; width: 268px; font-size: 14px; line-height: 20px; color: #465360">Orange accent highlights the proposed correction <i>δ</i> updating latent state <i>h</i>; blue arrows show forward flow.</div>
+<div style="position: absolute; left: 32px; top: 372px; font-size: 13px; line-height: 18px; color: #526375">2× canvas for 89 × 55 mm · Schematic only — no empirical measurements.</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":672,"height":416}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

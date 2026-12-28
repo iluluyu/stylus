@@ -20,12 +20,12 @@
 | in the absence of                                  | without              |
 | with the increase of N                             | as N increases       |
 
-Empty openers — delete, then start with the content:
+Empty openers — delete and start with the content:
 
-- *It is well known that ...* → add a reference instead
-- *It is worth noting that ... / It should be noted that ...*
+- *It is well known that ...* → delete and add a reference
+- *It is worth noting that ... / It should be noted that ...* → delete
 - *It can be seen from Fig. 2 that ...* → *Figure 2 shows that ...*
-- *In this paper, we ...* at the start of every paragraph
+- *In this paper, we ...* (repeated across paragraphs) → delete after first use
 
 - Self-check: *Can I delete words without losing meaning?*
 
@@ -43,7 +43,7 @@ Empty openers — delete, then start with the content:
 | State limitations     | The main limitation of this approach is ... / Our analysis assumes ..., which holds when ...          |
 | Conclude / outlook    | We have demonstrated ... / A natural extension is ... / These results enable ...                      |
 
-The Manchester Academic Phrasebank has many more frames by function. Some are wordy (written for all disciplines); compare with recent papers in the target journal and choose the shortest.
+For additional frames, adapt from the Manchester Academic Phrasebank and pick the shortest form matching recent papers in your target journal.
 
 - Self-check: *What is this sentence's job? Does its frame make that job obvious?*
 

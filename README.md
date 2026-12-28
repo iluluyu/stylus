@@ -6,54 +6,63 @@
 
 # stylus
 
-面向 AI 编码智能体的**学术写作、科研绘图与演示技能集**，遵循 [Agent Skills](https://agentskills.io/specification) 规范，适用于 Claude Code、Codex、Zed、dsh、zcode、opencode、pi 等兼容 Agent Skills 的智能体环境。
+面向 AI 编码智能体的**学术写作、科研绘图、演示与交互审阅技能集**（共 9 个正交技能），遵循 [Agent Skills](https://agentskills.io/specification) 规范，适用于 Claude Code、Codex、Zed、dsh、zcode、opencode、pi 等兼容环境。
 
-stylus 帮助科研人员**写清论文、画清方法、讲清研究**。各个技能均支持单独安装与独立使用；写作规范无额外运行时依赖，科研绘图支持 Python 与 Typst，设计画布基于原生本地编辑器，演示文稿支持 HTML 浏览与 PPTX 导出。
+stylus 帮助科研人员**写清论文、画清方法、讲清研究、高效审阅**。每个技能均可独立安装与按需组合：写作规范零运行时依赖，科研绘图结合 Python 与 Typst，原生构图内置本地编辑器，演说幻灯片支持离线 HTML 与可编辑 PPTX，交互预览与审阅由独立 CLI（MarkInk / TeXInk）驱动。
 
 ## 技能列表
 
 | 技能 | 简介 | 适用场景 |
 |---|---|---|
-| [math-writing](skills/math-writing/) | 数学写作规范：涵盖定理证明散文结构、公式语法标点、记号一致性与四 C 审校标准。 | 撰写、修改、翻译或审校数学定理、证明推导与 LaTeX 论文草稿。 |
-| [scientific-paper-writing](skills/scientific-paper-writing/) | 英文科研论文写作：融合 Whitesides 结构、Gopen & Swan 句式和曼彻斯特短语库，支持 Fast 与 Learn 双模式。 | 规划、起草、重构或润色高水平英文期刊论文（PRL、Nature 系列、PRX 等）。 |
-| [clear-writing](skills/clear-writing/) | 中英文清晰写作：借鉴 Karpathy 推荐的 ASD-STE100 原则，涵盖短句、主动语态、术语一致、拆解长定语与去 AI 腔。 | 撰写或改写清晰简洁的中英文技术说明、文档教程、通俗解释或严格 STE 草稿。 |
-| [scifig](skills/scifig/) | 出版级矢量科研绘图：Python (matplotlib) 绘制数据图，Typst 绘制方法图与排版拼版，内置自动检查并导出 SVG/PDF/PNG。 | 绘制期刊规格的数据图、算法流程图、方法总览图及多子图拼版。 |
-| [design](skills/design/) | 原生科研构图画布：基于 claude-design (v2.12.1/7db9784)，用 `canvas.json` 与 `.dc.html` 构思方法示意与机理图，通过预编译本地编辑器预览与导出。 | 人机协同绘制论文 Figure 1、系统架构图、机理示意图与流程图。 |
-| [slides](skills/slides/) | 科研演说幻灯片：基于 HTML `deck-stage` 构建清晰叙事的 16:9 演示文稿，支持本地预览与导出为 PDF 或可编辑 PPTX。 | 制作组会报告、学术会议演讲、学位答辩幻灯片及课件。 |
-| [markdown-preview](skills/markdown-preview/) | 离线交互式 Markdown 可视化画布与审阅指南（由独立软件 [MarkInk](https://github.com/iluluyu/markink) 驱动）：Vue 3 / `<math-expand>` 公式展开 / SVG / HTML 交互解释器、明暗主题、KaTeX、三线表、双链与多轮批注。 | 编写易懂的实验报告、交互式论文笔记、科研图集，或在浏览器中多轮批注审阅与导出单文件离线 HTML。 |
-| [tex-preview](skills/tex-preview/) | 本地 LaTeX 论文多轮审阅工作流（由独立软件 [TeXInk](https://github.com/iluluyu/texink) 驱动）：PDF 与 TeX 双向 SyncTeX 跳转、明暗主题、框选/手绘批注与 Agent 源码回复。 | 在浏览器中对多文件 LaTeX 论文进行多轮审阅与批量修订。 |
+| [qpaper](skills/qpaper/) | LaTeX/REVTeX 论文工程规范：语义宏与导言区、typed labels、`\cite`/`\rcite` 引用、附录/SM 与最小模板资产。 | 初始化量子信息/物理 LaTeX 论文工程，检查宏冲突、标签引用与编译规范。 |
+| [scientific-paper-writing](skills/scientific-paper-writing/) | 英文科研论文写作：融合 Whitesides 结构、Gopen & Swan 句式与曼彻斯特短语库，支持 Fast 与 Learn 双模式。 | 规划、起草、重构或润色高水平英文期刊稿件（PRL、Nature 系列、PRX 等）。 |
+| [math-writing](skills/math-writing/) | 数学写作规范：定理证明散文结构、公式语法标点、记号一致性与四 C（Correct/Clear/Consistent/Concise）审校。 | 撰写、修改、翻译或审校数学定理、证明推导与 LaTeX 数学段落。 |
+| [clear-writing](skills/clear-writing/) | 中英文清晰写作：借鉴 Karpathy 推荐的 ASD-STE100 原则，涵盖短句、主动语态、术语一致、拆解长定语与去 AI 腔。 | 撰写或改写简洁直接的中英文技术说明、文档教程、通俗解释或严格 STE 草稿。 |
+| [scifig](skills/scifig/) | 出版级矢量科研绘图：Python (`matplotlib`) 绘数据图，Typst 绘方法图与多面板拼版，内置自动 lint 与预览。 | 绘制期刊规格的实验结果图、算法流程图、方法总览图与多子图拼版。 |
+| [design](skills/design/) | 原生科研构图画布：基于 claude-design (v2.12.1)，用 `canvas.json` 与 `.dc.html` 构图，通过内置预编译本地编辑器人机共创。 | 人机协同打磨论文 Figure 1、系统架构图、机理示意图与图形摘要。 |
+| [slides](skills/slides/) | 科研演说幻灯片：基于 HTML `deck-stage` 构建清晰叙事的 16:9 演示文稿，支持离线浏览与导出 PDF / 可编辑 PPTX。 | 制作组会报告、学术会议演讲、学位答辩幻灯片与课程讲义。 |
+| [markdown-preview](skills/markdown-preview/) | 离线交互式 Markdown 可视化画布与审阅指南（由 [MarkInk](https://github.com/iluluyu/markink) 驱动）：Vue 3、`<math-expand>` 公式展开、主题自适应 SVG、沙箱 HTML、双链与多轮批注。 | 将复杂方法/笔记做成易懂的交互画布、离线单文件 HTML，或在浏览器中多轮批注修订。 |
+| [tex-preview](skills/tex-preview/) | 本地 LaTeX 论文 SyncTeX 预览与审阅工作流（由 [TeXInk](https://github.com/iluluyu/texink) 驱动）：PDF↔TeX 双向跳转、暗纸阅读、框选/手绘批注与 SSE 实时回复。 | 单篇或多篇 LaTeX 论文（及混合 Markdown 笔记）的本地编译预览与多轮协同审阅。 |
 
-## Design 系列工作区
+## 技能分层与人机协作
 
-[design](skills/design/)、[markdown-preview](skills/markdown-preview/) 与 [tex-preview](skills/tex-preview/) 共享项目内的 `designs/` 目录（由 Agent 与工具维护），用于跨会话定位画布与异步批量审阅：
+### 零冲突 3×3 正交分层
+
+- **写作与稿件层**：`qpaper`（LaTeX/REVTeX 工程模板、宏与引用编译）· `scientific-paper-writing`（英文期刊叙事与 Fast/Learn 改稿）· `math-writing`（定理证明散文与四 C 数学审校）· `clear-writing`（中英文清晰技术写作与去 AI 腔）
+- **图表与演示层**：`scifig`（Python+Typst 出版级矢量数据图与流程图）· `design`（原生本地编辑器人机共创构图画布）· `slides`（16:9 HTML 演说幻灯片与可编辑 PPTX）
+- **交互阅读与批注层**：`markdown-preview`（MarkInk 交互解释画布）· `tex-preview`（TeXInk PDF↔TeX SyncTeX 审阅台）
+
+### 统一三态审阅回路与共享工作区
+
+`design`、`markdown-preview` 与 `tex-preview` 共享项目内 `designs/` 目录，实现跨会话定位画布与对称的 **异步 + 实时 SSE** 人机协同审阅：
 
 ```text
 your-project/
 ├── paper/                 # LaTeX 论文源文件
-├── notes/                 # Markdown 笔记与报告
-└── designs/               # 由 Agent 与工具维护
-    ├── ROADMAP.md         # Agent 维护：画布 ↔ 文档章节、导出目标与状态
+├── notes/                 # Markdown 笔记与交互画布
+└── designs/               # 由 Agent 与工具维护（不写入宿主 README/docs）
+    ├── ROADMAP.md         # Agent 维护：画布 ↔ 论文章节、导出目标与状态
     ├── fig1-overview/     # design 原生画布（project/canvas.json）
-    └── rev/               # 工具自动维护的审阅状态（自动 .gitignore）
-        ├── index.json     # 活跃入口、启动参数与未处理批注数
-        ├── history.git/   # 本地 Git 批注历史，TeX 与 Markdown 每篇一个分支
-        └── tex/           # PDF、SyncTeX 与批注定位所需的编译缓存
+    └── rev/               # MarkInk & TeXInk 共享审阅状态（自动 .gitignore）
+        ├── index.json     # 活跃入口、启动参数与 open/replied/resolved 计数
+        ├── history.git/   # 本地裸 Git 批注历史（每篇 TeX/MD 独立分支）
+        └── tex/           # PDF、SyncTeX 与源码定位缓存
 ```
 
-**多论文联合审阅**：将多篇主文件（及 Markdown 文件或目录）传给同一个预览命令。返回的网址直接打开第一篇，点击左上角标题即可在同一标签页切换（其余篇目在首次选中时编译或渲染）；相互引用的 Markdown 笔记请直接传入目录。安装好依赖与 TeX 宏包后可全程离线运行。
+**多论文与混合审阅台**：将多篇 `.tex` 主文件与 Markdown 目录传入同一条命令，在同一标签页左上角随时切换（其余篇目按需延迟编译；依赖就绪后可全程离线）：
 
 ```bash
 texink paper-a/main.tex paper-b/main.tex notes/ --detach
 ```
 
-**异步审阅流程**：
-1. 浏览器保存批注后，变更写入独立的裸仓库 `designs/rev/history.git` 并更新 `index.json`（可通过 `git --git-dir=designs/rev/history.git log --all --oneline` 查看历史）。
-2. 隔段时间或新开会话后，Agent 通过 `markink review list` / `texink review list`（或读取 `designs/rev/index.json` 与 `designs/ROADMAP.md`）直接定位待处理批注与关联画布。
-3. Agent 用 `review annotations --brief --status open` 拉取待办，集中修改文档与画布，统一验证后通过 `review reply`（MarkInk 支持 `--resolve` 写入完成内容并移入已完成）回复并更新 `designs/ROADMAP.md`。
+**统一三态流转（`open` → `replied` → `resolved`）**：
+1. **待办（`open`）**：审阅者在浏览器划词、框选或手绘保存批注，自动提交到 `designs/rev/history.git` 并更新 `designs/rev/index.json`。
+2. **已回复 / 待确认（`replied`）**：Agent 通过 `markink/texink review list` 与 `designs/ROADMAP.md` 恢复上下文，拉取 `review annotations --brief --status open`：疑问类批注**仅在线程答复、不改正文**；修改类批注自下而上批量改稿、更新关联画布并验证预览/编译无误后执行 `review reply`。回复通过 **SSE 实时推送**至已打开的浏览器标签页，并自动移出下一轮 `--status open` 队列。
+3. **已完成（`resolved`）与自动重开**：审阅者在浏览器继续追问时，线程自动重开为 `open` 进入下一轮；确认满意后可在浏览器点击解决，或由 Agent 执行 `review reply ... --resolve` / `review resolve` 归档为 `resolved`。
 
 ## 安装指南
 
-整仓克隆后，根据所用智能体将所需技能软链或复制至对应的 skills 目录：
+整仓克隆后，将所需技能软链或复制到智能体的 skills 目录：
 
 ```bash
 git clone https://github.com/iluluyu/stylus.git
@@ -66,9 +75,10 @@ cd stylus
 
 ```bash
 mkdir -p ~/.agents/skills
-ln -s "$(pwd)/skills/math-writing"              ~/.agents/skills/
+ln -s "$(pwd)/skills/qpaper"                   ~/.agents/skills/
 ln -s "$(pwd)/skills/scientific-paper-writing" ~/.agents/skills/
-ln -s "$(pwd)/skills/clear-writing"             ~/.agents/skills/
+ln -s "$(pwd)/skills/math-writing"             ~/.agents/skills/
+ln -s "$(pwd)/skills/clear-writing"            ~/.agents/skills/
 ln -s "$(pwd)/skills/scifig"                   ~/.agents/skills/
 ln -s "$(pwd)/skills/design"                   ~/.agents/skills/
 ln -s "$(pwd)/skills/slides"                   ~/.agents/skills/
@@ -103,15 +113,15 @@ npx degit iluluyu/stylus/skills/math-writing ~/.agents/skills/math-writing
 
 ## 依赖与快速使用
 
-各技能按需索取运行时依赖：
+各技能按需声明运行时依赖：
 
-- **math-writing / scientific-paper-writing / clear-writing**：纯 Markdown 工作流与参考规范，无环境依赖，安装后即可提示智能体直接加载。
-- **scifig**：使用 Python（数据图表，如 `matplotlib`、`numpy`）与 Typst（方法示意与多面板拼版）；运行示例图校验：
+- **qpaper / scientific-paper-writing / math-writing / clear-writing**：纯 Markdown 规则与参考清单，无额外运行依赖，安装后即可直接加载；其中 `qpaper` 在 [skills/qpaper/assets/](skills/qpaper/assets/) 内置最小 `.tex`/`.bib` 启动模板，本地存在 TeX 工具链时可用于编译检查。
+- **scifig**：使用 Python（`matplotlib`、`numpy` 等绘制数据图）与 Typst（绘制方法图与多面板拼版）；校验示例图：
   ```bash
   python skills/scifig/scripts/check.py skills/scifig/examples/fig_method.typ
   ```
-  完整环境与字体依赖详见 [scifig SKILL.md](skills/scifig/SKILL.md)。
-- **design**：需要 Node.js 20+，内置全套预编译编辑器，无需 `npm install`：
+  完整环境与字体要求见 [scifig SKILL.md](skills/scifig/SKILL.md)。
+- **design**：需要 Node.js 20+，内置完整预编译编辑器，无需 `npm install`：
   ```bash
   node skills/design/scripts/artifact.mjs open skills/design/examples/research-canvas
   ```
@@ -119,27 +129,30 @@ npx degit iluluyu/stylus/skills/math-writing ~/.agents/skills/math-writing
   ```bash
   node skills/slides/scripts/serve.mjs skills/slides 4311
   ```
-  PPTX 导出工具链依赖 Chromium 与 Playwright，使用前需在工具目录安装依赖：
+  PPTX 导出依赖 Chromium 与 Playwright，首次使用前安装依赖：
   ```bash
   npm ci --prefix skills/slides/agents/gen-pptx
   npm exec --prefix skills/slides/agents/gen-pptx -- playwright install chromium
   npm run build --prefix skills/slides/agents/gen-pptx
   ```
-- **markdown-preview / tex-preview**：纯文本创作与审阅技能，运行时分别由独立 npm 软件 [MarkInk](https://github.com/iluluyu/markink)（`markink`，需 Node.js 22.18+，批注需 Git）与 [TeXInk](https://github.com/iluluyu/texink)（`texink`，另需 `latexmk`、`synctex` 及 TeX 引擎）提供：
+- **markdown-preview / tex-preview**：轻量创作与审阅技能，运行时分别由独立 npm CLI [MarkInk](https://github.com/iluluyu/markink)（`markink`，需 Node.js 22.18+，批注需 Git）与 [TeXInk](https://github.com/iluluyu/texink)（`texink`，另需 `latexmk`、`synctex` 与 TeX 发行版）提供：
   ```bash
   npm install -g markink texink
   markink notes/ --detach
-  texink paper/main.tex --detach
+  texink paper/main.tex --detach --wait
   ```
-  也可无需全局安装直接通过 `npx -y markink` / `npx -y texink` 运行。完整参数与批注处理命令见 [markdown-preview SKILL.md](skills/markdown-preview/SKILL.md) 与 [tex-preview SKILL.md](skills/tex-preview/SKILL.md)。
+  也可免全局安装通过 `npx -y markink` / `npx -y texink` 运行。完整参数与审阅命令见 [markdown-preview SKILL.md](skills/markdown-preview/SKILL.md) 与 [tex-preview SKILL.md](skills/tex-preview/SKILL.md)。
 
 ## 内容来源
 
-- **math-writing**：改编自 John M. Lee 的 *Guidelines for Writing Proofs*（华盛顿大学）及 Academic writing 四 C 审校标准。
-- **scientific-paper-writing**：源自 Gopen & Swan 的 *The Science of Scientific Writing*、Whitesides 的 *Whitesides' Group: Writing a Paper* 与曼彻斯特大学 *Academic Phrasebank*。
-- **clear-writing**：改编自 [ashryaagr/karpathy-output-style](https://github.com/ashryaagr/karpathy-output-style/tree/main/skills/clear-writing)（受 Andrej Karpathy 关于 ASD-STE100 建议启发），补充简体中文清晰写作规范与对照参考，详见 [clear-writing 来源说明](skills/clear-writing/PROVENANCE.md)。
-- **design**：源自 [baoyu-design v2.12.1](https://github.com/JimLiu/baoyu-design/tree/7db9784ac4f4974d78ab166c7db1c706c0481c3d) 的 `claude-design`，保留原生画布、本地编辑器与科研规范适配。
-- **slides**：基于 HTML `deck-stage` 组件与本地独立 PPTX 导出工具链，参考同版本 `claude-slides` 演说规范。
+- **qpaper**：提炼自 MQSECG 论文与 `arXiv:2606.20003v1` 两篇量子信息论文的实证 LaTeX 写作习惯与最小工程模板。
+- **scientific-paper-writing**：源自 Gopen & Swan *The Science of Scientific Writing*、Whitesides *Whitesides' Group: Writing a Paper* 与曼彻斯特大学 *Academic Phrasebank*。
+- **math-writing**：改编自 John M. Lee *Guidelines for Writing Proofs*（华盛顿大学）及学术写作四 C 审校标准。
+- **clear-writing**：改编自 [ashryaagr/karpathy-output-style](https://github.com/ashryaagr/karpathy-output-style/tree/main/skills/clear-writing)（受 Andrej Karpathy 推荐 ASD-STE100 启发），补充简体中文清晰写作规范，详见 [clear-writing 来源说明](skills/clear-writing/PROVENANCE.md)。
+- **scifig**：面向 Nature/Science/NeurIPS 风格的原创 Python (`matplotlib`) + Typst (`@preview/fletcher`) 矢量科研绘图体系与自动检查脚本。
+- **design**：源自 [baoyu-design v2.12.1](https://github.com/JimLiu/baoyu-design/tree/7db9784ac4f4974d78ab166c7db1c706c0481c3d) 的 `claude-design`，保留原生画布、本地编辑器并适配科研规范。
+- **slides**：基于 HTML `deck-stage` 组件与独立 PPTX 导出工具链，参考同版本 `claude-slides` 演说规范。
+- **markdown-preview / tex-preview**：原创人机协同可视化预览与三态审阅工作流，配套独立开源 CLI [MarkInk](https://github.com/iluluyu/markink) 与 [TeXInk](https://github.com/iluluyu/texink)。
 
 ## 许可证
 

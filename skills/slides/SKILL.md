@@ -1,79 +1,82 @@
 ---
 name: slides
-description: Create research presentations as real, navigable slide decks in HTML, PDF, or editable PowerPoint. Use for lab meetings, conference talks, defenses, teaching, and research proposals; plan the scientific story, build readable 16:9 slides, and verify local exports. Includes an offline HTML starter and its own PPTX toolchain. Not a general web-page-to-PowerPoint converter.
+description: "Create research presentations as navigable 16:9 HTML slide decks with local PDF and editable PowerPoint (PPTX) export. Triggers: 科研幻灯片、组会汇报、学术报告、答辩演示、HTML演示文稿、可编辑PPTX, conference talks, lab meetings, thesis defenses, research proposals. Use for slide decks; use `scifig` for standalone journal figures, `design` for interactive WYSIWYG figure canvases, and `markdown-preview` for long-form document review. Not a general web-page-to-PowerPoint converter."
+license: "Mixed: local tooling and prose are MIT; starter-components/deck-stage.js is not MIT. See LICENSE and PROVENANCE.md."
+compatibility: "Node >= 22.18 and Chromium (via Playwright) for PDF/PPTX export; standalone HTML decks run offline in any modern browser"
+metadata:
+  author: iluluyu
+  version: "0.2.0"
 ---
 
 # Research slides
 
 Build a presentation for a speaker, not a scrolling website.
-Keep the argument clear, the evidence honest, and the slides readable from a distance.
-This directory is self-contained; no other skill or prompt is required.
+Keep the argument clear, the evidence honest, and every slide readable from a distance.
+This directory is self-contained; no external skill or hosted export tool is required.
 
-## Establish the brief
+## Reference routing
 
-- Use the supplied paper, results, figures, and audience context first.
-- Ask only questions that materially change the result, in one short round.
-- Resolve missing audience, duration, or required deliverable if these are consequential.
-- Do not repeatedly ask for style, notes, or animation preferences.
+| Need | Read |
+|---|---|
+| Stage markup, `goTo(i)` API, layout & print CSS | [HTML format](references/html-format.md) |
+| Speaker notes (`data-speaker-notes`) & native `data-anim` builds | [notes and animations](references/notes-and-animations.md) |
+| Local setup, preview, PDF/PPTX CLI flags, font swaps & diagnostics | [export](references/export.md) |
+| Automated contract, browser, and export checks | [testing](references/testing.md) |
+| Fork lineage, licensing, and third-party notices | [provenance and licenses](PROVENANCE.md) |
+
+## Establish the brief & plan the argument
+
+- Use supplied papers, results, figures, and audience context first. Ask only
+  questions that materially change the deck, in one short round.
 - If reasonable defaults suffice, state them and start: a concise research talk,
   restrained light theme, 16:9, editable PPTX when PowerPoint is requested.
-- Follow an explicit slide count, language, template, or venue constraint.
-- Keep output in the user's chosen project directory; do not overwrite source data.
-
-## Plan the scientific argument
-
-1. State the research question and why the audience should care.
-2. Identify the gap, hypothesis, or decision the talk addresses.
-3. Explain only the methods needed to interpret the evidence.
-4. Show the central findings with the appropriate comparison or baseline.
-5. Separate interpretation from observation; acknowledge limitations.
-6. Close with the answer, its scope, and the next experiment or decision.
-
-Adapt this sequence to a proposal, tutorial, defense, or short update.
-Do not impose a full paper structure on a five-minute talk.
-Share the full title sequence before building; do not wait for approval unless unclear.
-The titles alone should reveal the story. Use one grammatical style, without theatrical punchlines.
-Build in order: finish each slide's message, evidence visual, and source before the next.
-Budget time for difficult figures, questions, and transitions, not just slide count.
-Move derivations and secondary experiments to an appendix when useful.
+- Follow explicit slide-count, language, template, or venue constraints. Write
+  inside the user's chosen project directory; never overwrite source data.
+- Sequence the scientific story:
+  1. State the research question and why the audience should care.
+  2. Identify the gap, hypothesis, or decision the talk addresses.
+  3. Explain only the methods needed to interpret the evidence.
+  4. Show central findings with the appropriate baseline or comparison.
+  5. Separate interpretation from observation; acknowledge limitations.
+  6. Close with the answer, its scope, and the next experiment or decision.
+- Adapt to talk length (do not force a full paper onto a 5-minute update; move
+  secondary derivations to an appendix).
+- Share the full title sequence before building; do not block on approval unless
+  scope is ambiguous. Build slides in order, finishing each slide's message,
+  evidence visual, and attribution before moving on.
 
 ## Protect the evidence
 
 - Never invent measurements, error bars, sample sizes, citations, or statistical tests.
-- Label hypothetical examples and simulated data visibly; do not imply real findings.
-- Preserve units, axis meanings, scales, uncertainty definitions, and comparison conditions.
-- Distinguish correlation from causation and results from proposed work.
-- Attribute external figures, quotes, and claims with traceable sources.
-- Keep scientific caveats near the relevant result, not only in notes.
-- Prefer supplied plots and diagrams; verify their labels remain legible at slide size.
-- If a necessary input is missing, flag it rather than fabricating a polished result.
+- Label hypothetical examples and simulated data visibly (`ILLUSTRATIVE VALUES ONLY`);
+  never imply real findings.
+- Preserve units, axis meanings, scales, uncertainty definitions, and comparison
+  conditions; keep caveats near the relevant result, not hidden in notes.
+- Distinguish correlation from causation and completed results from proposed work;
+  attribute external figures, quotes, and claims.
+- Prefer supplied plots and diagrams and verify label legibility at slide size.
+  Flag missing inputs rather than fabricating polished visuals.
 
 ## Compose for projection
 
-- Default canvas: 1920 × 1080 CSS px (16:9), one fixed-size section per slide.
-- Use one scale of four or five sizes: roughly 64 px titles, 34 px body, 28 px captions.
-- User-requested PowerPoint sizes normally mean points: CSS px = pt × 96 / 72.
-- Keep titles at least 48 px and small text at least 24 px on the default canvas.
-- Budget space for title, visual, text, and footer. Cut, sequence, or split crowded
-  content; do not shrink text to rescue a slide or clip it in a fixed-height box.
-- Choose few fonts for the subject; preserve an existing deck's typefaces. Use a
-  Latin/CJK stack, e.g. Arial, Noto Sans CJK SC, Microsoft YaHei, PingFang SC, sans-serif.
-  Check the actual weights, Chinese, Greek, subscripts, and mathematical symbols.
-- Fonts are not embedded in PPTX; substitutions can change line breaks on another machine.
-- Prefer left-aligned text, generous margins, meaningful alignment, and whitespace.
-- Vary layouts to suit content, while keeping section titles and repeated elements consistent.
-- Use contrast, direct labels, and redundant encodings rather than color alone.
-- Show images and diagrams without distortion; do not crop away scientific information.
-- Draw exact labels, tables, and simple diagrams as editable text and shapes.
-- Typeset complex equations reliably and keep their source; do not fake them with Unicode.
-- Do not replace evidence with decorative imagery or an unsupported infographic.
+- Default canvas: **1920 × 1080 CSS px (16:9)**, one fixed-size `<section>` per
+  slide. User-requested PowerPoint pt sizes map via `CSS px = pt × 96 / 72`.
+- Use 4–5 type sizes: ~64 px titles (≥ 48 px), ~34 px body, ~28 px captions
+  (≥ 24 px). Cut or split crowded slides rather than shrinking or clipping text.
+- Choose few fonts and preserve an existing deck's typefaces. Use a Latin/CJK
+  stack (`Arial, "Noto Sans CJK SC", "Microsoft YaHei", "PingFang SC", sans-serif`)
+  and verify weights, CJK, Greek, subscripts, and math. Fonts are not embedded in PPTX.
+- Prefer left-aligned text, generous margins, varied layouts across slides,
+  direct labels, and contrast/redundant encodings over color alone.
+- Draw simple diagrams, callouts, bars, and tables in pure HTML/CSS so they
+  export as editable PPTX shapes/text; keep plots/images uncropped and undistorted.
+  Typeset complex equations reliably rather than faking them with Unicode.
 
 ## Build a real deck
 
-Use `starter-components/deck-stage.js`, a local vanilla-JS custom element.
-The offline starting point is `examples/research-deck/index.html`.
-Copy the stage beside the project's HTML and adjust its script URL when relocating.
-Keep slide text as static HTML; no React, CDN, or hosted editor is needed.
+Use `starter-components/deck-stage.js` (vanilla-JS custom element) and start from
+`examples/research-deck/index.html`. Copy `deck-stage.js` beside your HTML when
+relocating. Keep slides as static HTML; no React or CDN is needed.
 
 ```html
 <deck-stage width="1920" height="1080" no-rail>
@@ -83,60 +86,56 @@ Keep slide text as static HTML; no React, CDN, or hosted editor is needed.
 <script src="deck-stage.js"></script>
 ```
 
-The stage supplies fit-to-viewport scaling, keyboard/tap navigation, and print pagination.
-Do not size or position the slide sections yourself; fill their inner wrapper to 100% height.
-Keep scripts and styles outside the stage's slide children.
-Use `no-rail` for standalone presentation; persistent rail editing requires a host integration.
-For full markup, APIs, and optional host behavior, see [HTML format](references/html-format.md).
+Do not size or position `<section>` directly; give `.slide`
+`height: 100%; box-sizing: border-box`. Keep `<style>` and `<script>` outside
+`<deck-stage>`. Use `no-rail` for standalone talks.
 
-## Revise with care
+- **Revise with care:** reread affected slides before editing; change only what
+  was requested, preserving unrelated layout, colors, order, identifiers, and notes.
+- **Notes (opt-in):** add speaker notes only when the user explicitly requests
+  them. Put plain escaped text in per-slide `data-speaker-notes` matching the
+  slide's content and language (never generic placeholders or secrets).
+- **Motion (opt-in):** default to no animation. Use `data-anim` (not arbitrary
+  CSS animations) for native PowerPoint builds, and author the final visible
+  state so print/PDF never loses unrevealed content.
 
-Reread the affected slides immediately before editing. Change only the requested
-content; preserve unrelated layout, type, colors, order, identifiers, and notes.
-Match new slides to their neighbors. Suggest broader improvements rather than applying them.
+## Quick commands & `pptx.json` contract
 
-## Notes and motion are optional
+Run from this skill directory (see [export](references/export.md) for install/build steps):
 
-Do not add speaker notes by default; add them only when the user explicitly requests them.
-Put plain text in each section's `data-speaker-notes` attribute; escape HTML attribute characters.
-Notes must match the slide and language, not repeat a generic placeholder on every page.
-Keep the audience-facing slide visual-first, but do not hide essential qualifications in notes.
-Legacy JSON notes are supported for existing decks; prefer per-slide attributes for new work.
-Notes travel with source and exports and may be read by recipients; do not put secrets in them.
+```sh
+node scripts/serve.mjs <project-dir> 4311            # or `npm run serve` for this skill
+node scripts/export-pdf.mjs http://127.0.0.1:4311/<deck>.html out/deck.pdf
+node agents/gen-pptx/dist/cli.mjs --url http://127.0.0.1:4311/<deck>.html --config pptx.json --out out
+```
 
-Default to no animation. Use builds only when reveal order helps explain the research.
-Use `data-anim` inside slides for native PowerPoint builds, not arbitrary CSS animation.
-Author the final visible state; print and capture must not lose unrevealed content.
-See [notes and animations](references/notes-and-animations.md) only when needed.
+```json
+{
+  "mode": "editable",
+  "width": 1920,
+  "height": 1080,
+  "resetTransformSelector": "deck-stage",
+  "filename": "deck",
+  "slides": [
+    { "showJs": "document.querySelector('deck-stage').goTo(0)", "selector": "deck-stage > [data-deck-active]" }
+  ]
+}
+```
 
-## Deliver the requested formats
+## Deliver & verify before handoff
 
-- HTML: a navigable deck plus all local assets, or a genuinely inlined standalone file.
-- PDF: one page per non-skipped slide, correct aspect ratio, no navigation chrome.
-- PPTX: editable native text and shapes by default; raster figures remain images.
-- Screenshot PPTX: only on explicit request for flat, non-editable image slides.
-- Not all HTML/CSS maps to native PowerPoint objects; simplify unsupported constructs
-  and never promise arbitrary HTML conversion.
-- A dashboard, article, or landing page must first be reauthored as discrete slides.
-
-Run the bundled local CLI; there is no assumed hosted `gen_pptx` tool.
-Setup, concrete commands, config, font strategy, and diagnostics are in
-[export](references/export.md). Install only this directory's dependencies.
-For the offline example, `npm run serve` from this directory starts the preview server.
-
-## Verify before handoff
-
-1. Preview over HTTP; check console errors, missing resources, and actual slide text.
-2. Inspect all slides at presentation size and a small viewport; check wrapping and clipping.
-3. Test forward/back navigation, first/last slide, and any click-gated builds.
-4. Check print pagination, slide dimensions, and final-state visibility in the PDF.
-5. Export PPTX and inspect diagnostics, slide count, native text, notes, and build count.
-6. If available, inspect the result in desktop PowerPoint.
-7. Re-export after edits; do not deliver stale artifacts or claim unperformed visual checks.
-
-Provide the HTML/assets, actual exports, and a preview URL or clear local-open instructions.
-Note export caveats only when an actual defect, fallback, or missing deliverable affects the result.
-Never mark a missing format as delivered. See [testing](references/testing.md) for repository checks.
-
-Guidance reviewed against baoyu-design **v2.12.1** (`7db9784`), adapted for research talks.
-The original fork base is separate: [provenance and licenses](PROVENANCE.md).
+- **Formats:** HTML (navigable deck + local assets, or inlined single-file
+  standalone), PDF (one 16:9 page per non-skipped slide, no chrome), and PPTX:
+  **editable native text and shapes by default**; screenshot PPTX
+  **only on explicit request** for flat non-editable image slides.
+- Simplify unsupported CSS constructs and **never promise arbitrary HTML conversion**;
+  reauthor dashboards or articles as discrete slides first.
+- **Verification loop:**
+  1. Preview over HTTP; verify zero console/network errors and inspect all
+     slides at 1920×1080 and a small viewport for wrapping or clipping.
+  2. Test keyboard navigation (`ArrowRight`/`ArrowLeft`/`Home`/`End`),
+     click-gated `data-anim` builds, and print/PDF pagination + final-state text.
+  3. Export PPTX and check JSON output (`ok`, `slides`, `animations`, `warnings`,
+     `flags`, `speakerNotes`) and native XML or PowerPoint appearance.
+  4. Re-export after edits; deliver HTML/assets, verified exports, and preview
+     instructions without claiming unperformed checks or missing formats.

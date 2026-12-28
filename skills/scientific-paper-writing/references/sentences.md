@@ -94,7 +94,7 @@ Chain: processors → noise → error mitigation → zero-noise extrapolation �
 State how each sentence relates to the previous one: cause (because, therefore), contrast (however, in contrast), purpose (to ...), consequence (as a result).
 
 - Before: *The barren plateau problem limits trainability. Our ansatz uses local cost functions.*
-- After: *Barren plateaus limit the trainability of deep variational circuits. To avoid them, our ansatz uses local cost functions, whose gradients, for shallow circuits, vanish at most polynomially with the number of qubits [CITE].*
+- After: *Barren plateaus limit the trainability of deep variational circuits. To avoid them, our ansatz uses local cost functions; for shallow circuits, their gradients vanish at most polynomially with the number of qubits [CITE].*
 
 Do not overuse connectors at every sentence start (see G7). Often a well-chosen topic position (S2) makes the link clear without one.
 

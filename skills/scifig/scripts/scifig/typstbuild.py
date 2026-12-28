@@ -158,14 +158,18 @@ def _flatten_png(png):
         pass
 
 
-def compile_typst(path, out=None, formats=("pdf", "svg", "png"), ppi=300, root=None, journal=None,
-                  inputs=None, lint=True, quiet=False):
-    """Compile a .typ figure to PDF (editable text) + SVG (text as outlines) + PNG preview, then lint.
+def compile_typst(path, out=None, formats=("svg", "pdf", "png"), ppi=300, root=None, journal=None,
+                  inputs=None, lint=True, quiet=False, strict=False):
+    """Compile a .typ figure to SVG (pure vector, embedded SVGs unpacked) + PDF (editable text) + PNG, then lint.
 
-    out: output base path (default: next to the .typ file). journal: profile for the PDF lint
-    (default: the one the file passes to sf.setup, else nature). Returns {"paths", "issues", "size_mm"}.
+    out: output base path (default: next to the .typ file). journal: profile for the PDF/SVG lint
+    (default: the one the file passes to sf.setup, else nature). strict: raise RuntimeError on any
+    ERROR or WARN (also enabled by SCIFIG_STRICT=1). Returns {"paths", "issues", "size_mm"}.
     """
+    import glob
     from .pdflint import lint_pdf
+    from .svgtools import lint_svg, unpack_embedded_svgs
+
     path = os.path.abspath(path)
     base = os.path.splitext(out)[0] if out else os.path.splitext(path)[0]
     os.makedirs(os.path.dirname(base) or ".", exist_ok=True)
@@ -185,9 +189,12 @@ def compile_typst(path, out=None, formats=("pdf", "svg", "png"), ppi=300, root=N
                 msgs += _compile_one(path, target, fmt, root, inputs, ppi)
             else:
                 raise
-        if fmt == "png":
+        if fmt == "svg":
+            svg_files = sorted(glob.glob(f"{glob.escape(base)}-*.svg")) if "{p}" in target else [target]
+            for f in svg_files:
+                unpack_embedded_svgs(f)
+        elif fmt == "png":
             if "{p}" in target:
-                import glob
                 for f in glob.glob(f"{glob.escape(base)}-*.png"):
                     _flatten_png(f)
             else:
@@ -200,9 +207,25 @@ def compile_typst(path, out=None, formats=("pdf", "svg", "png"), ppi=300, root=N
     stats = {}
     if lint:
         issues += [(lvl, code, msg) for lvl, code, msg in _geometry_lint(path, root, inputs)]
+        pdf_issues = []
         if "pdf" in written:
-            pi, stats = lint_pdf(written["pdf"], journal=journal)
-            issues += pi
+            pdf_issues, stats = lint_pdf(written["pdf"], journal=journal)
+            issues += pdf_issues
+        need_svg_lint = ("pdf" not in written) or any(c == "pdf-lint" for _, c, _ in pdf_issues)
+        if need_svg_lint and "svg" in written:
+            svg_target = written["svg"]
+            if "{p}" in svg_target:
+                cands = sorted(glob.glob(f"{glob.escape(base)}-*.svg"))
+                svg_target = cands[0] if cands else None
+            if svg_target and os.path.exists(svg_target):
+                si, sstats = lint_svg(svg_target, journal=journal)
+                seen = {c for _, c, _ in issues}
+                for lvl, code, msg in si:
+                    if code not in seen:
+                        issues.append((lvl, code, msg))
+                        seen.add(code)
+                if not stats:
+                    stats = sstats
     if not quiet:
         for m_ in dict.fromkeys(msgs):
             print(m_)
@@ -211,7 +234,10 @@ def compile_typst(path, out=None, formats=("pdf", "svg", "png"), ppi=300, root=N
         if lint:
             print(report(issues))
         if "png" in written:
-            print(f"next: view {written['png']} and check it against references/critique-checklist.md")
+            print(f"next: view {written['png']} and check it against SKILL.md §4 (Visual self-critique)")
+    enforce_strict = strict or os.environ.get("SCIFIG_STRICT") == "1"
+    if enforce_strict and any(i[0] in ("ERROR", "WARN") for i in issues):
+        raise RuntimeError(f"scifig strict lint failed for {base} — resolve all ERROR/WARN items above")
     return {"paths": written, "issues": issues, "size_mm": stats.get("size_mm")}
 
 
@@ -219,7 +245,7 @@ def typst_figure(source, out, files=None, **kw):
     """Compile Typst *source text* (e.g. a layout kept inside a figure's Python script).
 
     The source can `#import "scifig.typ" as sf` and refer to every key of `files`
-    ({name_in_typst: path_on_disk}), e.g. image("panel_c.pdf"). Everything is staged in a temporary
+    ({name_in_typst: path_on_disk}), e.g. image("panel_c.svg"). Everything is staged in a temporary
     directory, so the script works from any folder. Returns compile_typst's result dict.
     """
     with tempfile.TemporaryDirectory(prefix="scifig-") as tmp:
@@ -237,10 +263,5 @@ def typst_figure(source, out, files=None, **kw):
 
 
 def report(issues, header="lint") -> str:
-    if not issues:
-        return f"{header}: PASS (no issues)"
-    order = {"ERROR": 0, "WARN": 1, "INFO": 2}
-    n = lambda lvl: sum(1 for i in issues if i[0] == lvl)  # noqa: E731
-    lines = [f"{header}: {n('ERROR')} error(s), {n('WARN')} warning(s), {n('INFO')} info"]
-    lines += [f"  [{lvl}] {code}: {msg}" for lvl, code, msg in sorted(issues, key=lambda i: order.get(i[0], 3))]
-    return "\n".join(lines)
+    from .svgtools import format_lint_report
+    return format_lint_report(issues, header=header)

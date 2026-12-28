@@ -1,0 +1,14 @@
+{
+  "v": 3,
+  "createdOnFiles": { "v": 1, "at": "2026-12-28T00:00:00Z" },
+  "title": "Latent correction method overview — two layout variants",
+  "launch": { "view": "canvas" },
+  "pages": [],
+  "boards": {
+    "Main.dc.html": { "x": 0, "y": 0, "w": 672, "h": 416, "title": "Main — Horizontal pipeline + vertical branch" },
+    "VariantB.dc.html": { "x": 752, "y": 0, "w": 672, "h": 416, "title": "Variant B — Two-lane iterative feedback" }
+  },
+  "order": ["Main.dc.html", "VariantB.dc.html"],
+  "notes": {},
+  "designSystems": []
+}

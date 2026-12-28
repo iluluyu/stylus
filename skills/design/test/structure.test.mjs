@@ -46,12 +46,9 @@ test('entry remains concise and no alternate runtime/old prompt suite remains', 
   assert.match(skill, /^---\nname: design\n/);
   assert.ok(skill.trimEnd().split('\n').length >= 150);
   assert.ok(skill.trimEnd().split('\n').length <= 190);
-  for (const name of ['agents', 'starter-components', 'project-types.json', 'system-prompt.md', 'references/upstream-sync']) {
+  for (const name of ['agents', 'built-in-skills', 'starter-components', 'project-types.json', 'system-prompt.md', 'references/upstream-sync']) {
     await assert.rejects(fs.access(path.join(root, name)), { code: 'ENOENT' });
   }
-  const compatibility = await fs.readFile(path.join(root, 'built-in-skills/academic-figures.md'), 'utf8');
-  assert.ok(compatibility.split('\n').length < 10);
-  assert.doesNotMatch(compatibility, /^---/);
   for (const match of skill.matchAll(/`((?:artifact-type\/reference|references)\/[a-z-]+\.md)`/g)) {
     await fs.access(path.join(root, match[1]));
   }

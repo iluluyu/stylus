@@ -1,14 +1,10 @@
 # Proof Writing Guidelines
 
-Rules for writing mathematical proofs in English prose. Adapted from John M.
-Lee's "Guidelines for Writing Proofs" (Math 300, Univ. of Washington).
+Rules for writing mathematical proofs in English prose. Adapted from John M. Lee's "Guidelines for Writing Proofs" (Math 300, Univ. of Washington).
 
-**Load this file when**: drafting or rewriting a proof, writing theorem
-statements, deciding how much detail to include, or writing formulas inside
-prose.
+**Load this file when**: drafting, editing, or translating a proof, writing theorem statements, calibrating proof detail, or checking formulas inside prose.
 
-Every rule here admits exceptions in the hands of experienced writers — but a
-writer following these rules carefully will rarely go wrong.
+Every rule here admits exceptions in experienced hands—following them carefully prevents nearly all structural and grammatical errors in mathematical prose.
 
 ## Table of Contents
 
@@ -19,186 +15,116 @@ writer following these rules carefully will rarely go wrong.
 5. [Formulas in prose](#5-formulas-in-prose)
 6. [Symbols and logical notation](#6-symbols-and-logical-notation)
 7. [Chained relations](#7-chained-relations)
+8. [Worked before/after proof rewrite](#8-worked-beforeafter-proof-rewrite)
 
 ## 1. General principles
 
-- **Identify the audience.** Before writing, know what the reader already
-  knows. For a course, write as if convincing a fellow student: same
-  background, but hasn't seen *this* proof. For publication, write for the
-  journal's intended audience.
-- **Write in paragraph form.** A proof communicates to a human reader. Prose
-  narrative beats terse symbolic statements and two-column formats. If the
-  proof was constructed symbolically, convert it to complete sentences
-  organized into paragraphs when writing it up.
-- **Use proper English.** Mathematical writing follows all ordinary rules of
-  grammar, usage, punctuation, and spelling. Period at the end of every
-  sentence; no sentence fragments, run-ons, or dangling modifiers; correct
-  subject–verb agreement and parallel structure.
-- **Write clearly.** Don't be stingy with intuition. For any argument longer
-  than a few sentences: say informally what you will do and why, do it, then
-  remind the reader what was done. If the proof is anything other than a
-  simple direct proof, announce the type ("We will prove the contrapositive,"
-  "We will prove this by induction").
-- **Include motivation.** For nontrivial or unexpected results, explain how
-  one might have been led to the ideas, why the theorem should be believed,
-  why the proof is structured as it is, or how the result will be used.
-  Place motivation before the theorem, at the start of the proof, or at
-  transition points.
-- **Use "I" sparingly.** Standard practice is "we", interpreted as "the writer
-  and the reader": "We will prove the theorem by induction on $n$." If truly
-  referring to yourself alone, "I" is fine ("I learned this technique from…").
-- **Avoid most abbreviations.** Never use "s.t.", "w.r.t.", "w.l.o.g." in
-  written exposition — reserve them for the blackboard. "i.e." and "e.g." are
-  acceptable in formal writing (if used correctly). Treat "iff" as a
-  blackboard-only abbreviation too; write "if and only if".
-- **Proofread.** Read the finished text from beginning to end. Waiting a
-  while, or getting someone else to read it, makes proofreading far more
-  effective.
+- **Identify the audience.** Calibrate detail to the intended reader (e.g., graduate student in the field vs. journal referee) and state non-obvious background assumptions explicitly.
+- **Write in paragraph form.** Prose narrative communicates better than terse symbolic stacks or two-column derivations. Convert scratch symbolic chains into complete sentences organized into paragraphs.
+- **Use proper English.** Mathematical prose follows standard grammar, punctuation, and spelling: period at every sentence end; no fragments, run-ons, or dangling modifiers; correct subject–verb agreement and parallel structure.
+- **Write clearly and announce strategy.** For proofs longer than a few sentences, preview the plan, execute it, and confirm the conclusion. Always announce non-direct proof types upfront ("We prove the contrapositive," "We argue by contradiction," "We proceed by induction on $n$").
+- **Include motivation.** For nontrivial steps, explain why a construction works or how a lemma feeds into the main theorem—placed before the statement, at the start of the proof, or at key transitions.
+- **Use "I" sparingly.** Use "we" (writer and reader together): "We prove the theorem by induction on $n$." Reserve "I" for genuinely personal remarks.
+- **Avoid blackboard abbreviations.** Do not write `s.t.`, `w.r.t.`, `w.l.o.g.`, or `iff` in formal text; spell out "such that", "with respect to", "without loss of generality", and "if and only if". Standard Latin abbreviations (`i.e.`, `e.g.`) are acceptable when punctuated properly.
+- **Run a final verification pass.** Before returning a proof, verify mechanically: (1) every symbol and quantifier is introduced before or at first use; (2) every deduction cites or visibly follows from one of the six valid justifications below; (3) reading each sentence aloud with its formulas parses cleanly and every display ends with proper punctuation; (4) every relation chain is transitive in order.
 
 ## 2. Proof structure
 
-- **State what you are proving.** Precede every proof with a precise English
-  statement of the result. Even for homework, rephrase the problem as a
-  theorem statement instead of copying the prompt:
+- **State what you are proving.** Precede every proof with a precise, self-contained English statement rather than a prompt:
 
-  > Prompt: *Prove that if x is a real number, then x² ≥ 0.*
+  > Prompt: *Prove that if $x$ is a real number, then $x^2 \ge 0$.*
   > Better opening: **Theorem.** *If $x$ is a real number, then $x^2 \ge 0$.*
 
-- **Label your theorems.** Every stated result gets an identifying tag. The
-  tag tells the reader the result's role:
-  - **Theorem** — the main event, important in its own right.
-  - **Proposition** — interesting in its own right, but less central than a
-    theorem.
-  - **Lemma** — not necessarily interesting alone, but useful for proving a
-    theorem.
-  - **Corollary** — follows easily from a theorem, usually the preceding one.
+- **Label results by role:**
+  - **Theorem** — main result, important in its own right.
+  - **Proposition** — interesting in its own right, less central than a theorem.
+  - **Lemma** — auxiliary result used to prove a theorem.
+  - **Corollary** — follows readily from an earlier result, usually the immediately preceding one.
 
-  In typeset text, set the label in boldface and the statement in italics.
+  Typeset the label in boldface and the statement in italics.
 
-- **Mark where proofs begin and end.** Start with the word "Proof"; end with
-  a distinctive symbol (∎ or □). "QED" is going out of style.
+- **Mark boundaries.** Open with `Proof.` and close with `∎` (or `□`).
 
 ## 3. Precision: the two questions
 
-For every mathematical statement you write, ask:
+For every mathematical statement, verify:
 
 ### What does it mean?
 
-Every term must be well defined and used according to its definition; every
-symbol must be previously defined or appropriately quantified. If you write
-"$f(a) > 0$" — is that for **every** $a \in \mathbb{R}$, for **some** $a$, or
-for a **particular** $a$ introduced earlier? Make the meaning of each term
-and symbol clear before, or at latest within, the sentence of first use.
+Every term must be well defined and used strictly per its definition; every symbol must be defined or quantified before (or within the sentence of) first use. If you write "$f(a) > 0$", clarify whether it holds for **every** $a \in \mathbb{R}$, for **some** $a$, or for a **fixed** $a$ introduced earlier.
+
+- **Standing setup & definitional `:=` (`\coloneqq`).** Group ambient spaces, norms, and standing defaults (*"Henceforth, observables are assumed traceless unless stated otherwise."*) in a compact opening Preliminaries paragraph so later theorems stay uncluttered. Use `\coloneqq` (`:=`) when defining a symbol and reserve `=` for equalities and deduced relations.
+- **Tightness & optimality claims.** Whenever claiming a bound is tight or optimal (e.g., $\Theta(\cdot)$), explicitly pair the upper bound (sufficiency) with a matching lower bound or saturating family (necessity).
 
 ### Why is it true?
 
-Every statement in a proof must be justified in one of six ways:
+Every deduction in a proof must be justified by one of six sources:
 
-1. by an **axiom**;
-2. by a **previously proved theorem**;
-3. by a **definition**;
-4. by a **hypothesis** (including an inductive hypothesis or an assumption
-   for contradiction);
-5. by a **previous step** in the current proof;
-6. by the **rules of logic**.
+1. an **axiom**;
+2. a **previously proved theorem**;
+3. a **definition**;
+4. a **hypothesis** (including an inductive hypothesis or assumption for contradiction);
+5. a **previous step** in the current proof;
+6. the **rules of logic**.
 
-Sometimes cite the reason directly ("We conclude $AB = AC$ by Theorem 3");
-sometimes it is obvious enough to leave out (see below).
+Cite the reason explicitly whenever it is not immediately obvious ("By Theorem 3, $AB = AC$"). When editing someone else's draft, **never silently fill a genuine logical gap**—flag it explicitly instead.
 
 ## 4. Detail and exposition
 
-- **Include more than just the logic.** A sequence of precise but unexplained
-  statements is incomprehensible. Intersperse long formula runs with words
-  saying why each step follows or what is being done. Written mathematics is
-  never easy to absorb — minimize the reader's work.
-- **Include the right amount of detail.** If you think you know roughly how
-  an argument goes but haven't worked through it — work through it first.
-  Only then can you judge what to omit. Include just enough to give the
-  reader the "Aha!" that makes the rest obvious. When unsure what a proof
-  should look like, study proofs in a textbook you find readable and emulate
-  them.
-- **Distinguish formal from informal passages.** Formal parts carry
-  definitions, logical steps, justifications; informal parts carry motivation
-  and sketches. Keep the boundary easy for the reader to see.
+- **Include more than just the logic.** Intersperse algebraic derivations with brief prose stating what is being computed and why each step follows.
+- **Calibrate detail by checking every step.** Verify all intermediate algebra and edge cases before deciding what to omit. Keep every step needed for the assumed reader to see why the argument works, and omit only routine manipulations that are genuinely standard for that audience.
+- **Separate formal from informal text.** Keep informal intuition and proof sketches clearly demarcated from formal definitions and logical deductions.
+- **Local shorthand & deferred proofs.** Introduce temporary shorthand explicitly inside long multi-line chains (*"For brevity, set $\xi \coloneqq \dots$"*). When deferring a proof to an Appendix or Supplemental Material, keep the main-text theorem self-contained, follow it with 1–2 sentences stating the key proof ingredient plus an exact section pointer, and restate or cite the theorem number at the proof site.
 
 ## 5. Formulas in prose
 
-Formulas are indispensable but must be used judiciously. Two placement modes:
+Two placement modes:
 
-- **In-line**: single symbols and short formulas, inside the sentence —
-  "If $x$ is a real number, then $x^2 \ge 0$."
-- **Displayed**: large or especially important formulas, centered on their
-  own line. A formula needs a number only if you will refer to it later, and
-  only displayed formulas can be numbered.
+- **In-line**: single symbols and short formulas inside a sentence ("If $x$ is a real number, then $x^2 \ge 0$.").
+- **Displayed**: long, built-up, or key formulas centered on their own line. Number a displayed equation only if it is referenced later.
 
 ### Formulas are grammatical objects
 
-Every formula is part of a sentence — never a standalone sentence. It plays
-one of two roles:
+Every formula functions inside its sentence as either:
 
-1. an expression denoting a mathematical object → functions as a **noun**;
-2. a complete symbolic statement → functions as a **clause**.
+1. a **noun** (an expression denoting a mathematical object), or
+2. a **clause** (a complete symbolic statement with a relation verb).
 
-> "If $x > 2$, we see that $x^2 + x$ must be greater than 6."
-> — "$x > 2$" is a clause (its verb is ">"); "$x^2 + x$" and "6" are nouns.
+> "If $x > 2$, we see that $x^2 + x$ must be greater than $6$."
+> — "$x > 2$" is a clause (verb `>`); "$x^2 + x$" and "$6$" are nouns.
 
-**Test: read the sentence aloud.** Symbols have several readings ("=" can be
-"equals", "is equal to", "be equal to"…) — if the spoken version parses as a
-sentence, the written one is grammatical.
+**Test: read aloud.** Substitute English readings for symbols (`=` → "equals" / "is equal to"). If the spoken sentence is grammatical, the written sentence is too.
 
 ### Punctuation
 
-- If a displayed formula ends a sentence, **it must be followed by a
-  period.** (Yes, really.) Likewise any comma, semicolon, etc. that would
-  appear if the formula were in-line must appear at the end of the display.
-  Punctuation guides the reader: a period says "a thought is complete,
-  absorb it"; a comma says "more is coming".
-- **Do not begin a sentence with a symbol** — it hides the sentence
-  boundary. Rewrite: "ℓ and m are parallel lines" → "The lines $\ell$ and
-  $m$ are parallel." (Bulleted short statements may begin with symbols when
-  clearer.)
-- **Do not put two formulas side by side separated only by punctuation** —
-  they read as one long formula. "If $x \ne 0$, $x^2 > 0$" → "If $x \ne 0$,
-  then $x^2 > 0$."
+- **Punctuate displayed formulas.** If a display ends a sentence, follow it with a period; if the sentence continues, add a comma or semicolon as grammar requires.
+- **Never begin a sentence with a symbol.** It obscures the sentence boundary. Rewrite `"$\ell$ and $m$ are parallel lines."` → `"The lines $\ell$ and $m$ are parallel."`
+- **Never separate two inline formulas with only punctuation.** They blur into one expression: `"If $x \ne 0$, $x^2 > 0$."` → `"If $x \ne 0$, then $x^2 > 0$."`
 
 ## 6. Symbols and logical notation
 
-- **Relation and operator symbols ($=, >, \in, \subseteq, +, -, \cap$)
-  connect formulas only — never words.**
+- **Relation and operator symbols ($=, >, \in, \subseteq, +, -, \cap$) connect formulas only—never English words.**
 
   > If $x$ is a real number that is $> 2$, then $x^2 + x$ must be $> 6$. **(BAD)**
   > If $x$ is a real number such that $x > 2$, then $x^2 + x > 6$. **(GOOD)**
-  > If $x$ is a real number greater than 2, then $x^2 + x$ must be greater
-  > than 6. **(GOOD)**
+  > If $x$ is a real number greater than $2$, then $x^2 + x$ must be greater than $6$. **(GOOD)**
 
-- **Logical symbols ($\exists, \forall, \wedge, \vee, \neg, \Rightarrow$,
-  $\Leftrightarrow$) never replace the corresponding English words.** Outside
-  formal logic itself, write statements out in English.
-
-  Exception: $\Rightarrow$ and $\Leftrightarrow$ are acceptable connecting
-  *complete symbolic statements* or statement labels:
+- **Logical symbols ($\exists, \forall, \wedge, \vee, \neg, \Rightarrow, \Leftrightarrow$) never replace English words** outside formal logic. Exception: $\Rightarrow$ and $\Leftrightarrow$ may link complete symbolic statements or statement labels:
 
   > The fact that $x$ is nonzero $\Rightarrow$ $x^2$ is positive. **(BAD)**
-  > We will prove $(a) \Leftrightarrow (b)$ by first showing $(a) \Rightarrow (b)$. **(GOOD)**
+  > We prove $(a) \Leftrightarrow (b)$ by first showing $(a) \Rightarrow (b)$. **(GOOD)**
   > Therefore $x \ne 0 \Rightarrow x^2 > 0$. **(GOOD)**
 
-- **Built-up expressions** (sums, integrals, matrices, fractions): display
-  them, or write them so they fit the line without stretching line spacing.
-  An in-line fraction uses a slash: "$x/(y+2)$". A fraction needing a
-  horizontal bar must be displayed. Small numerical fractions like
-  $\tfrac{1}{2}$ may stay in-line.
+- **Built-up expressions** (sums, integrals, matrices, tall fractions): display them, or use inline slash notation `$x/(y+2)$` (small numerical fractions like $\tfrac{1}{2}$ may stay inline).
 
 ## 7. Chained relations
 
-A chain like $a = b = c = d$ asserts each pairwise relation *in the order
-shown* and transitively yields $a = d$. Therefore:
+A chain $a = b = c = d$ asserts each consecutive relation *in the order shown* and transitively yields $a = d$:
 
-- Only chain relations when the steps are provable **in that order**.
-- Transitive relations ($=, <, \le, >, \ge$) may be mixed when transitivity
-  holds: $a \le b = c < d$ is fine.
-- Never chain non-transitive pairs: $a \le b \ge c$ and anything with $\ne$
-  is not acceptable.
-- In displayed equations, align the relation operators vertically:
+- Chain relations only when each pairwise step holds in that exact order.
+- Transitive relations ($=, <, \le, >, \ge$) may be mixed when transitivity holds ($a \le b = c < d$).
+- Never chain non-transitive pairs ($a \le b \ge c$) or anything containing $\ne$.
+- Align relation operators vertically in displays:
 
 $$
 \begin{aligned}
@@ -207,3 +133,28 @@ $$
            &\le x^2.
 \end{aligned}
 $$
+
+## 8. Worked before/after proof rewrite
+
+**Before** (symbol-heavy draft with `∀`/`⇒`, blackboard abbreviations, unpunctuated display, symbol-initial sentence, and missing justification):
+
+> **Prop.** $\forall n \in \mathbb{Z}$, $n^2$ is even $\Rightarrow$ $n$ is even.
+> *Proof:* Assume $n$ odd. $\exists k$ s.t. $n = 2k+1$.
+> $$n^2 = (2k+1)^2 = 4k^2 + 4k + 1 = 2(2k^2+2k)+1$$
+> $n^2$ is odd. Contradiction.
+
+**After** (clean paragraph prose with strategy announcement, explicit quantifiers, justifications, punctuated display, and `∎`):
+
+> **Proposition.** *For every integer $n$, if $n^2$ is even, then $n$ is even.*
+>
+> *Proof.* We prove the contrapositive: if $n$ is odd, then $n^2$ is odd. Suppose that $n \in \mathbb{Z}$ is odd. By the definition of an odd integer, there exists an integer $k$ such that $n = 2k + 1$. Squaring both sides gives
+> $$
+> \begin{aligned}
+> n^2 &= (2k+1)^2 \\
+>     &= 4k^2 + 4k + 1 \\
+>     &= 2(2k^2 + 2k) + 1.
+> \end{aligned}
+> $$
+> Because $k$ is an integer, the quantity $m = 2k^2 + 2k$ is also an integer, and hence $n^2 = 2m + 1$ is odd by definition. This establishes the contrapositive, so the proposition holds. ∎
+
+**What changed:** Replaced `∀`/`⇒`/`∃`/`s.t.` with prose; announced the contrapositive strategy (removing the mislabeled "Contradiction"); quantified $k \in \mathbb{Z}$; aligned and punctuated the display with a period; replaced symbol-initial `"$n^2$ is odd"` with a justified closing sentence; closed with `∎`.

@@ -4,7 +4,7 @@ Every function draws into an existing Axes and returns the artists it created, s
 keep composing (annotations, insets, extra series). All styling comes from scifig.use();
 colors come from palette.method_colors so a method keeps its color across panels.
 
-Catalog (see references/chart-catalog.md for when to use which):
+Catalog (see references/python-plots.md for when to use which):
     convergence          median + IQR/CI bands over seeds, log axes, direct labels
     rate_guide           reference O(1/t^k) line on log-log convergence plots
     slope_triangle       slope marker for log-log plots

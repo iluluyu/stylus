@@ -1,0 +1,43 @@
+% Project default only: change the class/options to match the target journal.
+\documentclass[aps,pra,twocolumn,nofootinbib,superscriptaddress,10pt]{revtex4-2}
+\input{qpaper-preamble}
+
+\begin{document}
+\title{Manuscript title}
+\author{Author name}
+\affiliation{Institution, city, country}
+\date{\today}
+\begin{abstract}
+Replace this text with the question, method, main result, and significance.
+\end{abstract}
+\maketitle
+
+\emph{Introduction}---Describe the problem, prior work, and contribution.
+The following elementary example demonstrates notation and references;
+it is not a research claim or a proposed shadow-estimation result.
+
+\emph{Setup}---Let $\caH=\bbC^d$ with $d\geq 2$, and let
+$\ket{\psi}\in\caH$ be a unit vector. Define
+\begin{equation}\label{eq:example}
+  P=\proj{\psi},\qquad \braket{\psi}{\psi}=1.
+\end{equation}
+\begin{theorem}\label{thm:projector}
+The operator $P$ defined in \eref{eq:example} is a rank-one orthogonal
+projector with $\tr(P)=1$.
+\end{theorem}
+\begin{proof}
+Normalization gives $P^2=\ket{\psi}\braket{\psi}{\psi}\bra{\psi}=P$.
+Moreover, $P^\dagger=P$, its range is $\spa\{\ket{\psi}\}$, and
+$\tr(P)=\braket{\psi}{\psi}=1$.
+\end{proof}
+\Thref{thm:projector} is an example to replace with the manuscript's results.
+
+\emph{Summary}---Summarize the findings, limitations, and outlook.
+\emph{Acknowledgments}---Replace with actual acknowledgments, or remove.
+
+% Add verified entries to ref.bib BEFORE citing them.
+% Ordinary citations: \cite{Key}; narrative citations: \rcite{Key}.
+% Uncomment when the manuscript has real references:
+% \bibliography{ref}
+% Appendices and embedded SM are optional; see references/manuscript-and-sm.md.
+\end{document}

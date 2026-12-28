@@ -12,3 +12,7 @@ Thumbs.db
 # python bytecode
 __pycache__/
 *.pyc
+
+# local preview & review runtime state
+designs/rev/
+.artifact-server.*

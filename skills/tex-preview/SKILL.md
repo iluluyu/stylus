@@ -34,7 +34,8 @@ texink paper-a/main.tex paper-b/main.tex notes/ --detach
 
 - **Shared review store**: Annotations commit to per-document refs (`historyRef`) in `designs/rev/history.git`, indexed by `designs/rev/index.json`, with PDF/SyncTeX/source caches in `designs/rev/tex/<key>` (or `<dir>/history.git` and `<dir>/<key>` with `--state-dir`).
 - **Themes & zoom**: Press `D` or click the top-right theme button for Apple-minimal light/dark mode plus **暗纸** dark-paper PDF reading; zoom PDF around the pointer (`+`/`-`, pinch, Ctrl/⌘+scroll) or zoom source lines independently.
-- **SyncTeX & markup**: Jump both ways via **PDF** / **TEX**; annotate via text selection (**添加批注**), region (**框选**), or drawing (**铅笔** `P`, **钢笔** `Shift+P`, **橡皮擦** `E`). When pagination shifts, use **原选区** to inspect marks on the original build.
+- **Navigator & SyncTeX**: Open the unified **章节大纲 / 文件** navigator via `⌘/Ctrl+K` or the top-left file chip (manuscript-order `\section` outline with live breadcrumb, open-note badges, `:line` and `@label` filter, and optional pinned rail; clicking a heading jumps TeX and PDF together). Jump both ways via the divider `→ / ←` pill, `J` / `⌥J`, `⌘/Ctrl+Click`, or selection **PDF →** / **← TeX**.
+- **Annotations & conflict-safe Quick Edit**: Read & Annotate is the default — mark via text selection (**添加批注**), region (**框选**), or drawing (**铅笔** `P`, **钢笔** `Shift+P`, **橡皮擦** `E`), and use **原选区** when pagination shifts. For quick human typo fixes (`I`, `⌘/Ctrl+E`, `⌥/Alt+Click`, or **编辑**, saved via `⌘/Ctrl+S`), TeXInk uses SHA-256 optimistic concurrency and 1-click rebase so browser edits never silently overwrite Agent disk edits.
 
 ## Unified 3-State Review Triage (`open` / `replied` / `resolved`)
 
@@ -52,7 +53,7 @@ texink review reopen path/to/main.tex <id>
 
 Closeout checklist:
 1. **Recover & triage**: Run `texink review list` and check `designs/ROADMAP.md` for linked canvases. Pull `--brief --status open`, then inspect only needed threads (`review annotation`, `--full` for pen stroke points). **Explanatory question** → reply in thread only (live SSE push, `status` → `replied`, excluded from next `--status open` pull; do **not** edit `.tex`). **Edit request** → read disk lines (`current: null` → re-locate via quote/original; `selection` uses 1-based UTF-16 columns with exclusive end), batch-edit **bottom-to-top**, and update linked figures via `designs/ROADMAP.md`.
-2. **Verify clean build**: After saving edits, poll `<url>/api/state` and confirm `building: false` and `error: ""` (the server keeps the last good PDF on compile error).
+2. **Verify clean build**: After saving edits, poll `<url>/api/state` and confirm `building: false` and `error: ""` (on failure, `diagnostics[0]` provides structured `{ file, line, message }` while the server keeps the last good PDF).
 3. **Reply concisely**: Send `texink review reply` summarizing the answer or edit; leave status as `replied` for reviewer confirmation unless asked to pass `--resolve` (any reviewer follow-up in the browser automatically reopens the thread to `open`).
 4. **Workspace hygiene**: Update `designs/ROADMAP.md` if figures changed, and keep preview commands, `designs/rev/`, and `designs/ROADMAP.md` pointers out of the host project's `docs/`, `README.md`, or `AGENTS.md`.
 

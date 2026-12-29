@@ -29,7 +29,7 @@ stylus 覆盖从成稿到展示的完整工作流：**论文写作、科研制�
 | [design](skills/design/) | 通用视觉设计与无限画板画布：由独立 [Open Artifacts](https://github.com/openartifactsai/open-artifacts)（`@openartifactsai/cli`）驱动，以 `canvas.json` + `.dc.html` 编排多画板与实时批注协作，并附可选科研草图规范。 | 制作 UI 界面与可点击原型、网页/海报/卡片视觉排版、架构示意图、设计系统探索，以及人机协同科研配图草图。 |
 | [slides](skills/slides/) | 演说幻灯片与可视化画板：由独立 [Open Artifacts](https://github.com/openartifactsai/open-artifacts)（`@openartifactsai/cli`）驱动，以 `deck.json` + `deck.css` + `slides/<id>.html` 构建清晰叙事的分页演示文稿，支持实时评论批注、原生可编辑图表与公式，并一键导出可编辑 PPTX、离线 HTML 与 PDF（亦支持导入 PPTX/PDF）。 | 制作组会报告、学术会议演讲、学位答辩、产品评审幻灯片与课程讲义。 |
 | [markdown-preview](skills/markdown-preview/) | 离线交互式 Markdown 可视化画布与审阅指南（由 [MarkInk](https://github.com/iluluyu/markink) 驱动）：Vue 3、`<math-expand>` 公式展开、主题自适应 SVG、沙箱 HTML、双链与多轮批注。 | 将复杂方法/笔记做成易懂的交互画布、离线单文件 HTML，或在浏览器中多轮批注修订。 |
-| [tex-preview](skills/tex-preview/) | 本地 LaTeX 论文 SyncTeX 预览与审阅工作流（由 [TeXInk](https://github.com/iluluyu/texink) 驱动）：PDF↔TeX 双向跳转、暗纸阅读、框选/手绘批注与 SSE 实时回复。 | 单篇或多篇 LaTeX 论文（及混合 Markdown 笔记）的本地编译预览与多轮协同审阅。 |
+| [tex-preview](skills/tex-preview/) | 本地 LaTeX 论文 SyncTeX 预览与审阅工作流（由 [TeXInk](https://github.com/iluluyu/texink) 驱动）：`⌘K` 章节大纲/文件导航、PDF↔TeX 双向跳转、行内报错定位、防冲突轻量快改、暗纸阅读、框选/手绘批注与 SSE 实时回复。 | 单篇或多篇 LaTeX 论文（及混合 Markdown 笔记）的本地编译预览与多轮协同审阅。 |
 
 ## 技能分层与人机协作
 

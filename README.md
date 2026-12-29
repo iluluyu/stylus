@@ -8,12 +8,12 @@
 
 面向 AI 编码智能体的**学术写作、科研绘图、通用视觉设计、演示与交互审阅技能集**（共 9 个正交技能），遵循 [Agent Skills](https://agentskills.io/specification) 规范，适用于 Claude Code、Codex、Zed、dsh、zcode、opencode、pi 等兼容环境。
 
-stylus 帮助研究者与创作者**写清论文、画清图表、排好视觉、讲清研究、高效审阅**。每个技能均可独立安装与按需组合：写作规范零运行时依赖，出版级科研制图结合 Python 与 Typst，通用无限画布与演说幻灯片均委托独立 [Open Artifacts](https://github.com/openartifactsai/open-artifacts) CLI（`@openartifactsai/cli`）驱动，交互预览与审阅由独立 CLI（MarkInk / TeXInk）驱动。
+stylus 覆盖从成稿到展示的完整工作流：**论文写作、科研制图、视觉画布、演示文稿与交互审阅**。每个技能均可独立安装、按需组合：写作规范零运行时依赖，出版级科研制图结合 Python 与 Typst，无限画布与幻灯片由 [Open Artifacts](https://github.com/openartifactsai/open-artifacts)（`@openartifactsai/cli`）驱动，浏览器预览与批注审阅则由 MarkInk 与 TeXInk 提供。
 
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="assets/stylus-overview.zh-CN.dark.svg">
-    <img alt="stylus 九项正交技能分层与跨工具产物协同架构图" src="assets/stylus-overview.zh-CN.light.svg" width="100%">
+    <img alt="stylus 三层技能架构与共享工作区示意图" src="assets/stylus-overview.zh-CN.light.svg" width="100%">
   </picture>
 </p>
 
@@ -33,7 +33,7 @@ stylus 帮助研究者与创作者**写清论文、画清图表、排好视觉�
 
 ## 技能分层与人机协作
 
-### 零冲突 3×3 正交分层与产物衔接
+### 三层职责与产物衔接
 
 - **写作与稿件层**（`qpaper` · `scientific-paper-writing` · `math-writing` · `clear-writing`）：纯规则零运行时依赖，分别负责 LaTeX 工程规范、英文期刊叙事、定理证明四 C 审校与中英清晰去 AI 腔表达，触发边界互不重叠。
 - **视觉、制图与演示层**（`design` · `scifig` · `slides`）：全面采用 **SVG 矢量优先**——`design` 与 `slides` 共享外部 `@openartifactsai/cli` 实时可视化编辑与评论服务，分别负责自由无限画布（`canvas.json`）与分页演示文稿（`deck.json`，原生导出可编辑 PPTX / 离线 HTML / PDF）；`scifig` 特化编译出版级定量图与精确毫米拼版，其纯矢量 `.svg` 可直接供 `design`、`slides` 与 `markdown-preview` 复用，`.pdf` 直接供 LaTeX 论文插图。
@@ -46,7 +46,7 @@ stylus 帮助研究者与创作者**写清论文、画清图表、排好视觉�
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="assets/stylus-collab.zh-CN.dark.svg">
-    <img alt="stylus 统一三态人机协同审阅回路示意图" src="assets/stylus-collab.zh-CN.light.svg" width="100%">
+    <img alt="stylus 三态人机审阅回路示意图" src="assets/stylus-collab.zh-CN.light.svg" width="100%">
   </picture>
 </p>
 

@@ -8,12 +8,12 @@ English | [简体中文](README.md)
 
 **Academic writing, scientific figures, general visual design, presentations, and interactive review skills for AI coding agents** (9 orthogonal skills) — packaged as [Agent Skills](https://agentskills.io/specification) for Claude Code, Codex, Zed, dsh, zcode, opencode, pi, and other compatible environments.
 
-stylus helps researchers and builders **write clearly, draw clearly, design cleanly, present clearly, and review efficiently**. Every skill installs and runs independently: writing guides need zero runtime dependencies, publication-grade scientific plotting pairs Python with Typst, both the general infinite canvas and presentation decks delegate to the standalone [Open Artifacts](https://github.com/openartifactsai/open-artifacts) CLI (`@openartifactsai/cli`), and interactive preview & review run on standalone CLIs (MarkInk / TeXInk).
+stylus covers the full research and communication workflow — **manuscripts, publication figures, visual canvases, slide decks, and interactive review**. Every skill installs and runs standalone: writing guides have zero runtime dependencies, scientific plotting pairs Python with Typst, infinite canvases and slide decks run on [Open Artifacts](https://github.com/openartifactsai/open-artifacts) (`@openartifactsai/cli`), and browser preview & review run on MarkInk and TeXInk.
 
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="assets/stylus-overview.en-US.dark.svg">
-    <img alt="stylus 9 orthogonal skills layering and cross-tool artifact architecture" src="assets/stylus-overview.en-US.light.svg" width="100%">
+    <img alt="stylus three-layer skill architecture and shared workspace" src="assets/stylus-overview.en-US.light.svg" width="100%">
   </picture>
 </p>
 
@@ -33,7 +33,7 @@ stylus helps researchers and builders **write clearly, draw clearly, design clea
 
 ## Skill Layering & Human-Agent Collaboration
 
-### Zero-Conflict 3×3 Orthogonal Layering & Artifact Flow
+### Three-Layer Architecture & Artifact Flow
 
 - **Writing & Manuscript** (`qpaper` · `scientific-paper-writing` · `math-writing` · `clear-writing`): Zero-dependency rules covering LaTeX engineering, English journal narrative, Four-C theorem/proof review, and clear EN/ZH anti-AI prose with non-overlapping triggers.
 - **Visual Design, Figures & Decks** (`design` · `scifig` · `slides`): Built **SVG-first** — `design` and `slides` share the external `@openartifactsai/cli` live visual editor and comment runtime for infinite canvases (`canvas.json`) and slide decks (`deck.json`, exporting editable PPTX / offline HTML / PDF); `scifig` compiles code-reproducible quantitative plots and exact journal-mm layouts whose unpacked `.svg` outputs reuse cleanly across `design`, `slides`, and `markdown-preview` while `.pdf` feeds LaTeX manuscripts.
@@ -46,7 +46,7 @@ stylus helps researchers and builders **write clearly, draw clearly, design clea
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="assets/stylus-collab.en-US.dark.svg">
-    <img alt="stylus unified 3-state human-agent review loop diagram" src="assets/stylus-collab.en-US.light.svg" width="100%">
+    <img alt="stylus three-state human-agent review loop" src="assets/stylus-collab.en-US.light.svg" width="100%">
   </picture>
 </p>
 
